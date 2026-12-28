@@ -7,8 +7,8 @@ export interface NavItem {
 export const siteConfig = {
   title: 'Lzzz的后花园',
   shortTitle: 'Lzzz',
-  handle: 'zhanglei@lzhang.tech',
-  url: 'https://lzhang.tech',
+  handle: 'zhanglei@blog.lzhang.tech',
+  url: 'https://blog.lzhang.tech',
   lang: 'zh-CN',
   locale: 'zh_CN',
   author: 'zhanglei',

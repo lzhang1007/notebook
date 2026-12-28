@@ -22,7 +22,7 @@ export const projects: ProjectItem[] = [
     stack: ['Astro', 'Cloudflare Workers', 'Workers KV', 'Tailwind v4', 'Pagefind'],
     highlights: ['暗黑优先与无缝视图转场', '⌘K 命令面板与全文搜索', 'KaTeX / Mermaid / Diff 写作套件'],
     href: 'https://github.com/lzhang1007/notebook',
-    demo: 'https://lzhang.tech',
+    demo: 'https://blog.lzhang.tech',
     featured: true,
   },
   {

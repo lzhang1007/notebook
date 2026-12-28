@@ -5,7 +5,7 @@ export default defineConfig({
     name: 'lzzz-notebook',
     compatibilityDate: '2026-12-28',
     compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
-    domains: ['lzhang.tech'],
+    domains: ['blog.lzhang.tech'],
     assets: {
       notFoundHandling: '404-page',
       runWorkerFirst: ['/api/*'],

@@ -12,7 +12,7 @@ import TerminalCard from '@/components/mdx/TerminalCard.astro';
 
 从零构建一个兼顾**科技感视觉**、**极致加载速度**与**硬核技术写作体验**的个人博客，最理想的方式并不是把整站塞进沉重的运行时框架，而是让静态内容在构建期彻底固化，仅把真正需要状态的接口下沉到边缘节点。
 
-本文将拆解本站 `Lzzz的后花园`（`lzhang.tech`）的整体架构设计与关键工程实现。
+本文将拆解本站 `Lzzz的后花园`（`blog.lzhang.tech`）的整体架构设计与关键工程实现。
 
 <Callout type="tip" title="核心设计原则">
   所有文章页面、归档、标签、RSS、OG 封面和 Pagefind 搜索索引均在 CI 阶段预生成并托管到 Cloudflare Workers Static Assets；只有阅读量与点赞接口 `/api/stats/[slug]` 会触发 Worker 计算并读写 KV。
@@ -24,7 +24,7 @@ import TerminalCard from '@/components/mdx/TerminalCard.astro';
 
 ```mermaid
 flowchart LR
-  A["读者浏览器"] --> B["Cloudflare Edge (lzhang.tech)"]
+  A["读者浏览器"] --> B["Cloudflare Edge (blog.lzhang.tech)"]
   B -->|"HTML / CSS / JS / Pagefind"| C["Workers Static Assets"]
   B -->|"/api/stats/[slug]"| D["Astro Worker Endpoint"]
   D <--> E["Workers KV (BLOG_STATS)"]
@@ -46,7 +46,7 @@ export default defineConfig({
     name: 'lzzz-notebook',
     compatibilityDate: '2026-12-28',
     compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
-    domains: ['lzhang.tech'],
+    domains: ['blog.lzhang.tech'],
     assets: {
       notFoundHandling: '404-page',
       runWorkerFirst: ['/api/*'],
@@ -77,7 +77,7 @@ export const prerender = false;
   <p>✓ [og] 已生成 1200×630 中文字体 OG 封面图</p>
   <p>✓ [build] 静态页面与 Worker 入口打包完成</p>
   <p>✓ [pagefind] 中文全文检索索引已写入 static 产物</p>
-  <p>✓ [deploy] 已发布至 https://lzhang.tech</p>
+  <p>✓ [deploy] 已发布至 https://blog.lzhang.tech</p>
 </TerminalCard>
 
 ## 小结

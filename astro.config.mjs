@@ -11,7 +11,7 @@ import { unified } from '@astrojs/markdown-remark';
 import { remarkMermaid } from './src/lib/remark-mermaid';
 
 export default defineConfig({
-  site: 'https://lzhang.tech',
+  site: 'https://blog.lzhang.tech',
   output: 'static',
   adapter: cloudflare({
     imageService: 'compile',

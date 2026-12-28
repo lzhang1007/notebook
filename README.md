@@ -1,4 +1,4 @@
-# Lzzz的后花园 (`lzhang.tech`)
+# Lzzz的后花园 (`blog.lzhang.tech`)
 
 基于 **Astro** + **Cloudflare Workers** + **Tailwind CSS v4** 构建的现代极客工程风个人博客，支持静态预渲染与边缘动态统计混合架构，通过 **GitHub Actions** 自动构建发布。
 
@@ -58,7 +58,7 @@ cf auth login
 pnpm run deploy
 ```
 
-`cloudflare.config.ts` 中已声明 `BLOG_STATS: bindings.kv()`，首次部署时 `cf deploy` 会自动为你创建并绑定 KV 命名空间以及自定义域名 `lzhang.tech`（如需绑定已有 KV，可改为 `bindings.kv({ id: "<YOUR_KV_ID>" })`）。
+`cloudflare.config.ts` 中已声明 `BLOG_STATS: bindings.kv()`，首次部署时 `cf deploy` 会自动为你创建并绑定 KV 命名空间以及自定义域名 `blog.lzhang.tech`（如需绑定已有 KV，可改为 `bindings.kv({ id: "<YOUR_KV_ID>" })`）。
 
 ### 2. 配置 GitHub Actions 自动发布 Secrets
 
@@ -67,7 +67,7 @@ pnpm run deploy
 - `CLOUDFLARE_API_TOKEN`：拥有 `Workers Scripts: Edit`、`Workers KV Storage: Edit`、`Workers Routes: Edit`、`Zone: Read` 权限的 API Token
 - `CLOUDFLARE_ACCOUNT_ID`：你的 Cloudflare Account ID
 
-此后每次推送至 `main` 分支，`.github/workflows/deploy.yml` 会自动执行类型检查、构建、生成 OG 图与搜索索引、`cf deploy --prebuilt --dry-run` 预演，并正式部署到 `https://lzhang.tech`。
+此后每次推送至 `main` 分支，`.github/workflows/deploy.yml` 会自动执行类型检查、构建、生成 OG 图与搜索索引、`cf deploy --prebuilt --dry-run` 预演，并正式部署到 `https://blog.lzhang.tech`。
 
 ### 3. 开启 Giscus 评论系统
 

@@ -14,7 +14,7 @@ const CACHE_DIR = join(ROOT, '.cache', 'og-fonts');
 
 const SITE_TITLE = 'Lzzz的后花园';
 const SITE_DESC = '全栈与移动端工程师，记录架构思考、工程实践与前沿技术探索';
-const SITE_DOMAIN = 'lzhang.tech';
+const SITE_DOMAIN = 'blog.lzhang.tech';
 const SITE_AUTHOR = 'zhanglei';
 
 function collectBlogFiles(dir) {
