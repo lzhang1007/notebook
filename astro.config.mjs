@@ -6,6 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 import expressiveCode from 'astro-expressive-code';
 import { pluginLineNumbers } from '@expressive-code/plugin-line-numbers';
 import remarkMath from 'remark-math';
+import remarkCjkFriendly from 'remark-cjk-friendly';
 import rehypeKatex from 'rehype-katex';
 import { unified } from '@astrojs/markdown-remark';
 import { remarkMermaid } from './src/lib/remark-mermaid';
@@ -38,7 +39,7 @@ export default defineConfig({
   ],
   markdown: {
     processor: unified({
-      remarkPlugins: [remarkMermaid, remarkMath],
+      remarkPlugins: [remarkCjkFriendly, remarkMermaid, remarkMath],
       rehypePlugins: [rehypeKatex],
     }),
   },

@@ -212,31 +212,28 @@ dialog#cmd-palette {
 }
 
 .prose-tech h2 {
-  font-size: 1.55rem;
+  position: relative;
+  font-size: 1.5rem;
   margin-top: 2.4em;
+  padding-left: 0.85rem;
   padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--border);
 }
 
 .prose-tech h2::before {
-  content: "## ";
-  color: var(--accent);
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 0.85em;
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.2em;
+  bottom: 0.65rem;
+  width: 3px;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, var(--accent) 0%, var(--accent-indigo) 100%);
 }
 
 .prose-tech h3 {
-  font-size: 1.22rem;
+  font-size: 1.2rem;
   margin-top: 1.85em;
-}
-
-.prose-tech h3::before {
-  content: "### ";
-  color: var(--accent-indigo);
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 0.82em;
 }
 
 .prose-tech h4 {

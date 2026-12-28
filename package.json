@@ -26,6 +26,7 @@
     "katex": "latest",
     "mermaid": "latest",
     "rehype-katex": "latest",
+    "remark-cjk-friendly": "^2.3.6",
     "remark-math": "latest",
     "tailwindcss": "latest"
   },

@@ -182,7 +182,7 @@ function buildCardElement({ title, description, category, date, tags, badge }) {
                           fontWeight: 700,
                           color: '#e2e8f0',
                         },
-                        children: `~/ ${SITE_TITLE}`,
+                        children: SITE_TITLE,
                       },
                     },
                   ],
