@@ -1,0 +1,123 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { siteConfig } from '@/config/site';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import CommandPalette from '@/components/CommandPalette.astro';
+import MermaidInit from '@/components/MermaidInit.astro';
+import '@/styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  type?: 'website' | 'article';
+  publishedTime?: Date;
+  updatedTime?: Date;
+  tags?: string[];
+}
+
+const {
+  title,
+  description = siteConfig.description,
+  ogImage = '/og/default.png',
+  type = 'website',
+  publishedTime,
+  updatedTime,
+  tags = [],
+} = Astro.props;
+
+const pageTitle = title ? `${title} | ${siteConfig.title}` : `${siteConfig.title} · ${siteConfig.role}`;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? siteConfig.url).toString();
+const ogImageUrl = new URL(ogImage, Astro.site ?? siteConfig.url).toString();
+---
+
+<!doctype html>
+<html lang={siteConfig.lang} class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <script is:inline>
+      (function () {
+        function getPreferredTheme() {
+          try {
+            var stored = localStorage.getItem('theme');
+            if (stored === 'light' || stored === 'dark') return stored;
+          } catch (e) {}
+          return 'dark';
+        }
+        function applyTheme(doc) {
+          var theme = getPreferredTheme();
+          var root = doc.documentElement;
+          root.classList.toggle('dark', theme === 'dark');
+          var meta = doc.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', theme);
+        }
+        applyTheme(document);
+        if (!window.__lzzzThemeBound) {
+          window.__lzzzThemeBound = true;
+          document.addEventListener('astro:before-swap', function (e) {
+            applyTheme(e.newDocument);
+          });
+          document.addEventListener('astro:after-swap', function () {
+            applyTheme(document);
+          });
+          window.addEventListener('storage', function (e) {
+            if (e.key === 'theme') {
+              applyTheme(document);
+              window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: getPreferredTheme() } }));
+            }
+          });
+        }
+      })();
+    </script>
+
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={siteConfig.author} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href={siteConfig.social.rss} />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content={type} />
+    <meta property="og:locale" content={siteConfig.locale} />
+    <meta property="og:site_name" content={siteConfig.title} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    {type === 'article' && publishedTime && (
+      <meta property="article:published_time" content={publishedTime.toISOString()} />
+    )}
+    {type === 'article' && updatedTime && (
+      <meta property="article:modified_time" content={updatedTime.toISOString()} />
+    )}
+    {type === 'article' && tags.map((tag) => <meta property="article:tag" content={tag} />)}
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <ClientRouter />
+  </head>
+  <body class="relative flex min-h-screen flex-col">
+    <div class="pointer-events-none fixed inset-0 -z-10 bg-tech-matrix" aria-hidden="true"></div>
+
+    <Header />
+
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 pb-20 pt-8 sm:px-6 lg:px-8">
+      <slot />
+    </main>
+
+    <Footer />
+    <CommandPalette />
+    <MermaidInit />
+  </body>
+</html>

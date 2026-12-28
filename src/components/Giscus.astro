@@ -1,0 +1,111 @@
+---
+import { siteConfig } from '@/config/site';
+
+const { repo, repoId, category, categoryId, mapping, lang } = siteConfig.giscus;
+const isConfigured = Boolean(repo && repoId && category && categoryId);
+---
+
+<section class="mt-12 border-t border-[var(--border)] pt-10" aria-labelledby="comments-heading">
+  <div class="mb-6 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-2.5">
+      <span class="h-2 w-2 rounded-full bg-[var(--accent)] shadow-[0_0_8px_var(--accent)]"></span>
+      <h2 id="comments-heading" class="text-lg font-bold tracking-tight text-[var(--fg)]">
+        评论与讨论
+      </h2>
+    </div>
+    <span class="font-mono text-xs text-[var(--fg-muted)]">GitHub Discussions · {repo}</span>
+  </div>
+
+  {isConfigured ? (
+    <div
+      id="giscus-mount"
+      class="tech-card rounded-2xl p-4 sm:p-6"
+      data-repo={repo}
+      data-repo-id={repoId}
+      data-category={category}
+      data-category-id={categoryId}
+      data-mapping={mapping}
+      data-lang={lang}
+    ></div>
+  ) : (
+    <div class="tech-card rounded-2xl p-6">
+      <div class="space-y-3 text-sm text-[var(--fg-secondary)]">
+        <div class="flex items-center gap-2 font-mono text-xs text-[var(--accent)]">
+          <span>[INFO]</span>
+          <span>Giscus 评论组件已就绪，等待绑定 GitHub Discussions</span>
+        </div>
+        <p class="leading-relaxed text-[var(--fg-muted)]">
+          当前已预置关联仓库 <code class="rounded bg-[var(--bg-code)] px-1.5 py-0.5 font-mono text-xs text-[var(--accent)]">{repo}</code>。
+          只需两步即可启用零数据库评论系统：
+        </p>
+        <ol class="list-decimal space-y-1.5 pl-5 text-xs leading-relaxed text-[var(--fg-muted)]">
+          <li>在 GitHub 仓库 Settings → Features 中勾选开启 <strong>Discussions</strong>，并安装 Giscus GitHub App。</li>
+          <li>
+            访问
+            <a
+              href="https://giscus.app/zh-CN"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--accent)] underline underline-offset-2"
+            >
+              giscus.app/zh-CN
+            </a>
+            获取 <code>repoId</code> 与 <code>categoryId</code>，填入 <code>src/config/site.ts</code> 的 <code>giscus</code> 字段并推送部署。
+          </li>
+        </ol>
+      </div>
+    </div>
+  )}
+</section>
+
+<script>
+  declare global {
+    interface Window {
+      __lzzzGiscusThemeBound?: boolean;
+    }
+  }
+
+  function currentGiscusTheme() {
+    return document.documentElement.classList.contains('dark') ? 'transparent_dark' : 'light';
+  }
+
+  function syncGiscusTheme() {
+    const iframe = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+    if (!iframe?.contentWindow) return;
+    iframe.contentWindow.postMessage(
+      { giscus: { setConfig: { theme: currentGiscusTheme() } } },
+      'https://giscus.app'
+    );
+  }
+
+  function mountGiscus() {
+    const container = document.getElementById('giscus-mount');
+    if (!container || container.dataset.mounted === '1') return;
+    container.dataset.mounted = '1';
+
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.dataset.repo = container.dataset.repo || '';
+    script.dataset.repoId = container.dataset.repoId || '';
+    script.dataset.category = container.dataset.category || '';
+    script.dataset.categoryId = container.dataset.categoryId || '';
+    script.dataset.mapping = container.dataset.mapping || 'pathname';
+    script.dataset.strict = '0';
+    script.dataset.reactionsEnabled = '1';
+    script.dataset.emitMetadata = '0';
+    script.dataset.inputPosition = 'top';
+    script.dataset.theme = currentGiscusTheme();
+    script.dataset.lang = container.dataset.lang || 'zh-CN';
+    script.dataset.loading = 'lazy';
+    container.appendChild(script);
+  }
+
+  document.addEventListener('astro:page-load', mountGiscus);
+
+  if (!window.__lzzzGiscusThemeBound) {
+    window.__lzzzGiscusThemeBound = true;
+    window.addEventListener('theme-change', syncGiscusTheme);
+  }
+</script>

@@ -1,0 +1,217 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostCard from '@/components/PostCard.astro';
+import { siteConfig } from '@/config/site';
+import { projects } from '@/data/projects';
+import { getPublishedPosts, getAllTags, getTagSlug } from '@/lib/posts';
+
+const posts = await getPublishedPosts();
+const tags = await getAllTags();
+const featuredPosts = posts.slice(0, 4);
+const featuredProjects = projects.filter((p) => p.featured).slice(0, 3);
+
+const techStack = [
+  'TypeScript',
+  'Astro',
+  'Cloudflare Workers',
+  'React',
+  'Kotlin',
+  'Jetpack Compose',
+  'Node.js',
+  'Distributed Systems',
+];
+---
+
+<BaseLayout>
+  <!-- Hero Section -->
+  <section class="relative py-8 sm:py-14">
+    <div class="tech-card overflow-hidden rounded-3xl p-7 sm:p-12">
+      <div class="flex flex-col justify-between gap-10 lg:flex-row lg:items-center">
+        <div class="max-w-2xl space-y-6">
+          <div class="inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/30 bg-[var(--accent-soft)] px-3.5 py-1.5 font-mono text-xs text-[var(--accent)]">
+            <span class="h-2 w-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" aria-hidden="true"></span>
+            <span>{siteConfig.handle}:~$ whoami</span>
+          </div>
+
+          <h1 class="text-4xl font-extrabold tracking-tight text-[var(--fg)] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.15]">
+            <span class="text-gradient">{siteConfig.title}</span>
+            <span class="terminal-caret" aria-hidden="true"></span>
+          </h1>
+
+          <p class="text-base leading-relaxed text-[var(--fg-secondary)] sm:text-lg">
+            {siteConfig.description}。
+            <span class="text-[var(--fg-muted)]">{siteConfig.heroSubtitle}</span>
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a
+              href="/posts/"
+              class="inline-flex items-center gap-2 rounded-xl bg-cyan-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-[0_0_24px_-4px_rgba(34,211,238,0.65)] transition-all hover:bg-cyan-400"
+            >
+              <span>阅读技术文章</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a
+              href="/projects/"
+              class="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-5 py-2.5 text-sm font-medium text-[var(--fg)] transition-all hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
+            >
+              <span>探索项目实验室</span>
+            </a>
+            <button
+              type="button"
+              data-cmd-open
+              class="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] px-4 py-2.5 font-mono text-xs text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)]/40 hover:text-[var(--fg)]"
+            >
+              <span>按 ⌘K 搜索</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Terminal Status Panel -->
+        <div class="w-full shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-[#0b0e17] text-slate-200 shadow-2xl lg:w-[340px]">
+          <div class="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
+            <div class="flex items-center gap-1.5" aria-hidden="true">
+              <span class="h-2.5 w-2.5 rounded-full bg-rose-500/80"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-amber-400/80"></span>
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/80"></span>
+            </div>
+            <span class="font-mono text-[11px] text-slate-400">system.status</span>
+            <span class="w-8" aria-hidden="true"></span>
+          </div>
+          <div class="space-y-3 p-5 font-mono text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">runtime</span>
+              <span class="text-cyan-400">Cloudflare Workers</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">framework</span>
+              <span class="text-indigo-300">Astro + Tailwind v4</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">posts</span>
+              <span class="text-slate-100">{posts.length} 篇已发布</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">tags</span>
+              <span class="text-slate-100">{tags.length} 个主题标签</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="text-slate-400">projects</span>
+              <span class="text-slate-100">{projects.length} 个实验项目</span>
+            </div>
+            <div class="mt-2 border-t border-white/10 pt-3">
+              <div class="flex items-center gap-2 text-emerald-400">
+                <span class="inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+                <span>EDGE DEPLOY READY · lzhang.tech</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tech Stack Strip -->
+      <div class="mt-8 flex flex-wrap items-center gap-2 border-t border-[var(--border)] pt-6">
+        <span class="mr-2 font-mono text-[11px] uppercase tracking-widest text-[var(--fg-muted)]">STACK</span>
+        {techStack.map((item) => (
+          <span class="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-xs text-[var(--fg-secondary)]">
+            {item}
+          </span>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Latest Posts -->
+  <section class="mt-14 space-y-6">
+    <div class="flex items-end justify-between gap-4">
+      <div class="space-y-1">
+        <div class="font-mono text-xs text-[var(--accent)]">01 / LATEST_WRITING</div>
+        <h2 class="text-2xl font-bold tracking-tight text-[var(--fg)]">最新文章</h2>
+      </div>
+      <a
+        href="/posts/"
+        class="font-mono text-xs text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
+      >
+        查看全部 ({posts.length}) →
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+      {featuredPosts.map((post) => (
+        <PostCard post={post} />
+      ))}
+    </div>
+  </section>
+
+  <!-- Featured Projects -->
+  <section class="mt-16 space-y-6">
+    <div class="flex items-end justify-between gap-4">
+      <div class="space-y-1">
+        <div class="font-mono text-xs text-[var(--accent-indigo)]">02 / LAB_PROJECTS</div>
+        <h2 class="text-2xl font-bold tracking-tight text-[var(--fg)]">精选项目</h2>
+      </div>
+      <a
+        href="/projects/"
+        class="font-mono text-xs text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
+      >
+        全部项目 →
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+      {featuredProjects.map((project) => (
+        <a
+          href={project.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tech-card group flex h-full flex-col justify-between rounded-2xl p-6"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between font-mono text-xs">
+              <span class="rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-0.5 text-[11px] text-[var(--accent)]">
+                {project.status}
+              </span>
+              <span class="text-[var(--fg-muted)]">{project.year}</span>
+            </div>
+            <h3 class="text-lg font-bold text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+              {project.name}
+            </h3>
+            <p class="text-sm leading-relaxed text-[var(--fg-muted)]">{project.tagline}</p>
+          </div>
+
+          <div class="mt-5 flex flex-wrap gap-1.5 border-t border-[var(--border)] pt-4">
+            {project.stack.slice(0, 3).map((tech) => (
+              <span class="rounded bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg-secondary)]">
+                {tech}
+              </span>
+            ))}
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Tags Cloud -->
+  {tags.length > 0 && (
+    <section class="mt-16">
+      <div class="tech-card flex flex-col justify-between gap-6 rounded-2xl p-6 sm:flex-row sm:items-center sm:p-8">
+        <div class="space-y-1">
+          <div class="font-mono text-xs text-[var(--accent)]">03 / TOPIC_INDEX</div>
+          <h2 class="text-xl font-bold text-[var(--fg)]">按主题探索</h2>
+          <p class="text-sm text-[var(--fg-muted)]">点击任意标签筛选对应技术领域的文章与笔记。</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          {tags.slice(0, 10).map(({ tag, count }) => (
+            <a
+              href={`/tags/${getTagSlug(tag)}/`}
+              class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-xs text-[var(--fg-secondary)] transition-all hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
+            >
+              <span>#{tag}</span>
+              <span class="text-[var(--fg-muted)]">{count}</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+</BaseLayout>

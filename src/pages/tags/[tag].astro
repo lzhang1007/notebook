@@ -1,0 +1,51 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PostCard from '@/components/PostCard.astro';
+import { getAllTags, getPublishedPosts, getTagSlug, type BlogPost } from '@/lib/posts';
+
+export async function getStaticPaths() {
+  const [tags, posts] = await Promise.all([getAllTags(), getPublishedPosts()]);
+  return tags.map(({ tag }) => ({
+    params: { tag: getTagSlug(tag) },
+    props: {
+      tag,
+      posts: posts.filter((post) => post.data.tags.includes(tag)),
+    },
+  }));
+}
+
+interface Props {
+  tag: string;
+  posts: BlogPost[];
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<BaseLayout title={`标签：#${tag}`} description={`包含标签 #${tag} 的技术文章与工程笔记。`}>
+  <div class="mb-6">
+    <a
+      href="/tags/"
+      class="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
+    >
+      <span>←</span>
+      <span>返回全部标签</span>
+    </a>
+  </div>
+
+  <header class="mb-10 space-y-2">
+    <div class="font-mono text-xs text-[var(--accent)]">TAG FILTER</div>
+    <h1 class="text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">
+      <span class="text-[var(--accent)]">#</span>{tag}
+    </h1>
+    <p class="text-sm text-[var(--fg-muted)]">
+      共匹配到 <span class="font-mono font-semibold text-[var(--fg)]">{posts.length}</span> 篇文章。
+    </p>
+  </header>
+
+  <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+    {posts.map((post) => (
+      <PostCard post={post} />
+    ))}
+  </div>
+</BaseLayout>

@@ -1,0 +1,62 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatMonthDay, getPublishedPosts, groupPostsByYear } from '@/lib/posts';
+
+const posts = await getPublishedPosts();
+const grouped = groupPostsByYear(posts);
+---
+
+<BaseLayout title="归档" description="按年份整理的技术写作时间轴。">
+  <header class="mb-12 space-y-3">
+    <div class="font-mono text-xs text-[var(--accent)]">git log --graph --oneline</div>
+    <h1 class="text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">文章归档</h1>
+    <p class="text-sm text-[var(--fg-muted)] sm:text-base">
+      沿着时间轴记录每一次架构演进与技术复盘，共 <span class="font-mono font-semibold text-[var(--fg)]">{posts.length}</span> 篇。
+    </p>
+  </header>
+
+  <div class="space-y-12">
+    {grouped.map(({ year, posts: yearPosts }) => (
+      <section class="relative">
+        <div class="mb-5 flex items-baseline gap-3">
+          <h2 class="font-mono text-2xl font-bold text-[var(--fg)]">{year}</h2>
+          <span class="rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-0.5 font-mono text-xs text-[var(--fg-muted)]">
+            {yearPosts.length} 篇
+          </span>
+        </div>
+
+        <ol class="relative space-y-4 border-l border-[var(--border-strong)] pl-6">
+          {yearPosts.map((post) => (
+            <li class="relative">
+              <span
+                class="absolute -left-[29px] top-6 h-2.5 w-2.5 rounded-full border-2 border-[var(--bg)] bg-[var(--accent)] shadow-[0_0_10px_var(--accent)]"
+                aria-hidden="true"
+              ></span>
+              <a
+                href={`/posts/${post.id}/`}
+                class="tech-card group flex flex-col justify-between gap-3 rounded-2xl p-5 sm:flex-row sm:items-center"
+              >
+                <div class="space-y-1.5">
+                  <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+                    <time datetime={post.data.pubDate.toISOString()} class="text-[var(--accent)]">
+                      {formatMonthDay(post.data.pubDate)}
+                    </time>
+                    <span class="rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-1.5 py-0.5 text-[10px] text-[var(--fg-muted)]">
+                      {post.data.category}
+                    </span>
+                  </div>
+                  <h3 class="text-base font-semibold text-[var(--fg)] transition-colors group-hover:text-[var(--accent)] sm:text-lg">
+                    {post.data.title}
+                  </h3>
+                </div>
+                <span class="shrink-0 font-mono text-xs text-[var(--fg-muted)] transition-transform group-hover:translate-x-1 group-hover:text-[var(--accent)]">
+                  阅读 →
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </div>
+</BaseLayout>

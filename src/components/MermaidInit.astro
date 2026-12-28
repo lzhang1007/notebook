@@ -1,0 +1,103 @@
+---
+---
+
+<script>
+  declare global {
+    interface Window {
+      __lzzzMermaidThemeBound?: boolean;
+    }
+  }
+
+  async function renderMermaidBlocks() {
+    const blocks = Array.from(document.querySelectorAll<HTMLElement>('[data-mermaid]'));
+    if (blocks.length === 0) return;
+
+    const isDark = document.documentElement.classList.contains('dark');
+    const themeKey = isDark ? 'dark' : 'light';
+
+    const { default: mermaid } = await import('mermaid');
+
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'loose',
+      theme: 'base',
+      fontFamily: '"JetBrains Mono", "PingFang SC", "Hiragino Sans GB", sans-serif',
+      themeVariables: isDark
+        ? {
+            background: 'transparent',
+            primaryColor: '#0f172a',
+            primaryTextColor: '#e2e8f0',
+            primaryBorderColor: '#22d3ee',
+            secondaryColor: '#1e1b4b',
+            secondaryTextColor: '#e2e8f0',
+            secondaryBorderColor: '#818cf8',
+            tertiaryColor: '#111827',
+            tertiaryTextColor: '#cbd5e1',
+            lineColor: '#38bdf8',
+            edgeLabelBackground: '#0b0e17',
+            actorBkg: '#0f172a',
+            actorBorder: '#22d3ee',
+            actorTextColor: '#f1f5f9',
+            signalColor: '#94a3b8',
+            signalTextColor: '#e2e8f0',
+            noteBkgColor: '#1e293b',
+            noteTextColor: '#f1f5f9',
+            noteBorderColor: '#818cf8',
+          }
+        : {
+            background: 'transparent',
+            primaryColor: '#ecfeff',
+            primaryTextColor: '#0f172a',
+            primaryBorderColor: '#0891b2',
+            secondaryColor: '#eef2ff',
+            secondaryTextColor: '#0f172a',
+            secondaryBorderColor: '#6366f1',
+            tertiaryColor: '#f8fafc',
+            tertiaryTextColor: '#334155',
+            lineColor: '#0891b2',
+            edgeLabelBackground: '#ffffff',
+            actorBkg: '#ecfeff',
+            actorBorder: '#0891b2',
+            actorTextColor: '#0f172a',
+            signalColor: '#475569',
+            signalTextColor: '#0f172a',
+            noteBkgColor: '#f1f5f9',
+            noteTextColor: '#0f172a',
+            noteBorderColor: '#6366f1',
+          },
+    });
+
+    for (let i = 0; i < blocks.length; i++) {
+      const block = blocks[i];
+      if (block.dataset.renderedTheme === themeKey) continue;
+      const sourceEl = block.querySelector<HTMLElement>('.mermaid-source');
+      const renderEl = block.querySelector<HTMLElement>('.mermaid-render');
+      if (!sourceEl || !renderEl) continue;
+
+      const code = sourceEl.textContent?.trim() || '';
+      if (!code) continue;
+
+      const renderId = `mermaid-svg-${Date.now()}-${i}`;
+      try {
+        const { svg } = await mermaid.render(renderId, code);
+        renderEl.innerHTML = svg;
+        block.dataset.renderedTheme = themeKey;
+        block.dataset.state = 'done';
+      } catch (err) {
+        renderEl.innerHTML = `<pre class="mermaid-error">Mermaid 渲染失败：${String(err)}</pre>`;
+        block.dataset.state = 'error';
+      }
+    }
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    void renderMermaidBlocks();
+  });
+
+  if (!window.__lzzzMermaidThemeBound) {
+    window.__lzzzMermaidThemeBound = true;
+    window.addEventListener('theme-change', () => {
+      void renderMermaidBlocks();
+    });
+  }
+</script>

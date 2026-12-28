@@ -1,0 +1,43 @@
+{
+  "name": "lzzz-notebook",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.30.1",
+  "scripts": {
+    "og": "node scripts/generate-og.mjs",
+    "dev": "astro dev",
+    "check": "astro check",
+    "build": "pnpm run og && astro build && pnpm exec pagefind --site .cloudflare/output/v1/workers/default/assets",
+    "preview": "astro preview",
+    "deploy": "pnpm run build && cf deploy --prebuilt",
+    "sync": "astro sync"
+  },
+  "dependencies": {
+    "@astrojs/cloudflare": "latest",
+    "@astrojs/markdown-remark": "^7.4.0",
+    "@astrojs/mdx": "latest",
+    "@astrojs/rss": "latest",
+    "@astrojs/sitemap": "latest",
+    "@expressive-code/plugin-line-numbers": "latest",
+    "@tailwindcss/vite": "latest",
+    "astro": "latest",
+    "astro-expressive-code": "latest",
+    "katex": "latest",
+    "mermaid": "latest",
+    "rehype-katex": "latest",
+    "remark-math": "latest",
+    "tailwindcss": "latest"
+  },
+  "devDependencies": {
+    "@astrojs/check": "latest",
+    "@cloudflare/workers-types": "^5.20261223.1",
+    "@fontsource/jetbrains-mono": "latest",
+    "@resvg/resvg-js": "latest",
+    "cf": "^1.4.0",
+    "gray-matter": "latest",
+    "pagefind": "latest",
+    "satori": "latest",
+    "typescript": "^6.0.0"
+  }
+}

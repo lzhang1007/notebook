@@ -1,0 +1,177 @@
+---
+interface Props {
+  slug: string;
+  variant?: 'inline' | 'card';
+}
+
+const { slug, variant = 'inline' } = Astro.props;
+---
+
+{variant === 'inline' ? (
+  <div class="flex flex-wrap items-center gap-2 font-mono text-xs" data-post-stats={slug}>
+    <span class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[var(--fg-muted)]">
+      <svg class="h-3.5 w-3.5 text-[var(--accent)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+      <span data-stat-views>--</span>
+      <span>阅读</span>
+    </span>
+    <button
+      type="button"
+      data-stat-like-btn
+      aria-pressed="false"
+      class="inline-flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[var(--fg-muted)] transition-all hover:border-rose-400/50 hover:text-rose-400 data-[liked=true]:border-rose-400/60 data-[liked=true]:bg-rose-500/12 data-[liked=true]:text-rose-400"
+    >
+      <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 21.35 10.55 20.03C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z" />
+      </svg>
+      <span data-stat-likes>--</span>
+      <span data-stat-like-label>点赞</span>
+    </button>
+  </div>
+) : (
+  <div
+    class="tech-card flex flex-col items-center justify-between gap-4 rounded-2xl p-6 sm:flex-row"
+    data-post-stats={slug}
+  >
+    <div class="space-y-1 text-center sm:text-left">
+      <div class="font-mono text-xs text-[var(--accent)]">$ echo "觉得有帮助？"</div>
+      <p class="text-sm text-[var(--fg-secondary)]">
+        当前文章累计 <span class="font-mono font-semibold text-[var(--fg)]" data-stat-views>--</span> 次阅读，欢迎点个赞支持持续写作。
+      </p>
+    </div>
+    <button
+      type="button"
+      data-stat-like-btn
+      aria-pressed="false"
+      class="group inline-flex shrink-0 items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-subtle)] px-5 py-2.5 text-sm font-medium text-[var(--fg)] transition-all hover:border-rose-400/60 hover:bg-rose-500/10 hover:text-rose-400 data-[liked=true]:border-rose-400/70 data-[liked=true]:bg-rose-500/15 data-[liked=true]:text-rose-400"
+    >
+      <svg class="h-4 w-4 transition-transform group-active:scale-125" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 21.35 10.55 20.03C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35Z" />
+      </svg>
+      <span data-stat-like-label>点赞</span>
+      <span class="rounded-md bg-[var(--bg)]/80 px-2 py-0.5 font-mono text-xs" data-stat-likes>--</span>
+    </button>
+  </div>
+)}
+
+<script>
+  interface StatsResponse {
+    views: number;
+    likes: number;
+    configured?: boolean;
+  }
+
+  function renderStats(slug: string, views: number, likes: number, liked: boolean) {
+    document.querySelectorAll<HTMLElement>(`[data-post-stats="${CSS.escape(slug)}"]`).forEach((el) => {
+      const viewsEl = el.querySelector<HTMLElement>('[data-stat-views]');
+      const likesEl = el.querySelector<HTMLElement>('[data-stat-likes]');
+      const btn = el.querySelector<HTMLButtonElement>('[data-stat-like-btn]');
+      const label = el.querySelector<HTMLElement>('[data-stat-like-label]');
+      if (viewsEl) viewsEl.textContent = views.toLocaleString('zh-CN');
+      if (likesEl) likesEl.textContent = likes.toLocaleString('zh-CN');
+      if (btn) {
+        btn.dataset.liked = String(liked);
+        btn.setAttribute('aria-pressed', String(liked));
+      }
+      if (label) label.textContent = liked ? '已赞' : '点赞';
+    });
+  }
+
+  async function initPostStats() {
+    const containers = Array.from(document.querySelectorAll<HTMLElement>('[data-post-stats]'));
+    if (containers.length === 0) return;
+
+    const slugs = Array.from(new Set(containers.map((c) => c.dataset.postStats || '').filter(Boolean)));
+
+    for (const slug of slugs) {
+      const encoded = encodeURIComponent(slug);
+      const endpoint = `/api/stats/${encoded}`;
+      const viewSessionKey = `lzzz_viewed:${slug}`;
+      const likeStorageKey = `lzzz_liked:${slug}`;
+
+      let isLiked = false;
+      try {
+        isLiked = localStorage.getItem(likeStorageKey) === '1';
+      } catch {
+        // ignore
+      }
+
+      let currentViews = 0;
+      let currentLikes = 0;
+
+      const shouldIncrementView = (() => {
+        try {
+          return sessionStorage.getItem(viewSessionKey) !== '1';
+        } catch {
+          return false;
+        }
+      })();
+
+      try {
+        let data: StatsResponse;
+        if (shouldIncrementView) {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'view' }),
+          });
+          data = (await res.json()) as StatsResponse;
+          try {
+            sessionStorage.setItem(viewSessionKey, '1');
+          } catch {
+            // ignore
+          }
+        } else {
+          const res = await fetch(endpoint);
+          data = (await res.json()) as StatsResponse;
+        }
+        currentViews = Number(data.views ?? 0);
+        currentLikes = Number(data.likes ?? 0);
+        renderStats(slug, currentViews, currentLikes, isLiked);
+      } catch {
+        renderStats(slug, 0, 0, isLiked);
+      }
+
+      document.querySelectorAll<HTMLElement>(`[data-post-stats="${CSS.escape(slug)}"]`).forEach((el) => {
+        const btn = el.querySelector<HTMLButtonElement>('[data-stat-like-btn]');
+        if (!btn || btn.dataset.bound === '1') return;
+        btn.dataset.bound = '1';
+
+        btn.addEventListener('click', async () => {
+          const nextLiked = btn.dataset.liked !== 'true';
+          const delta = nextLiked ? 1 : -1;
+          isLiked = nextLiked;
+          currentLikes = Math.max(0, currentLikes + delta);
+          renderStats(slug, currentViews, currentLikes, isLiked);
+
+          try {
+            if (isLiked) localStorage.setItem(likeStorageKey, '1');
+            else localStorage.removeItem(likeStorageKey);
+          } catch {
+            // ignore
+          }
+
+          try {
+            const res = await fetch(endpoint, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: nextLiked ? 'like' : 'unlike' }),
+            });
+            const data = (await res.json()) as StatsResponse;
+            if (data.configured !== false) {
+              currentViews = Number(data.views ?? currentViews);
+              currentLikes = Number(data.likes ?? currentLikes);
+              renderStats(slug, currentViews, currentLikes, isLiked);
+            }
+          } catch {
+            // keep optimistic value if offline
+          }
+        });
+      });
+    }
+  }
+
+  document.addEventListener('astro:page-load', initPostStats);
+</script>

@@ -1,0 +1,31 @@
+---
+interface Props {
+  title?: string;
+  command?: string;
+}
+
+const { title = 'terminal', command } = Astro.props;
+---
+
+<div class="not-prose my-6 overflow-hidden rounded-xl border border-[var(--border-strong)] bg-[#0b0e17] text-slate-200 shadow-lg">
+  <div class="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-2.5">
+    <div class="flex items-center gap-1.5" aria-hidden="true">
+      <span class="h-2.5 w-2.5 rounded-full bg-rose-500/80"></span>
+      <span class="h-2.5 w-2.5 rounded-full bg-amber-400/80"></span>
+      <span class="h-2.5 w-2.5 rounded-full bg-emerald-400/80"></span>
+    </div>
+    <span class="font-mono text-[11px] text-slate-400">{title}</span>
+    <span class="w-8" aria-hidden="true"></span>
+  </div>
+  <div class="space-y-2 p-4 font-mono text-xs leading-relaxed sm:text-[13px]">
+    {command && (
+      <div class="flex items-start gap-2">
+        <span class="select-none text-cyan-400">$</span>
+        <span class="text-slate-100">{command}</span>
+      </div>
+    )}
+    <div class="text-slate-300 [&>p]:m-0 [&>pre]:m-0 [&>pre]:bg-transparent [&>pre]:p-0">
+      <slot />
+    </div>
+  </div>
+</div>

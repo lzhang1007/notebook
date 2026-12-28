@@ -1,0 +1,31 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getAllTags, getPublishedPosts, getTagSlug } from '@/lib/posts';
+
+const tags = await getAllTags();
+const posts = await getPublishedPosts();
+---
+
+<BaseLayout title="标签" description="按技术主题标签浏览全部文章。">
+  <header class="mb-10 space-y-3">
+    <div class="font-mono text-xs text-[var(--accent)]">grep -rn "tags:" ./content/blog</div>
+    <h1 class="text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">标签索引</h1>
+    <p class="text-sm text-[var(--fg-muted)] sm:text-base">
+      目前共有 <span class="font-mono font-semibold text-[var(--fg)]">{tags.length}</span> 个标签，覆盖 {posts.length} 篇文章。
+    </p>
+  </header>
+
+  <div class="tech-card flex flex-wrap gap-3 rounded-3xl p-6 sm:p-10">
+    {tags.map(({ tag, count }) => (
+      <a
+        href={`/tags/${getTagSlug(tag)}/`}
+        class="group inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-2.5 font-mono text-sm text-[var(--fg-secondary)] transition-all hover:-translate-y-0.5 hover:border-[var(--accent)]/60 hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
+      >
+        <span>#{tag}</span>
+        <span class="rounded-md bg-[var(--bg)] px-2 py-0.5 text-xs text-[var(--fg-muted)] transition-colors group-hover:text-[var(--accent)]">
+          {count}
+        </span>
+      </a>
+    ))}
+  </div>
+</BaseLayout>

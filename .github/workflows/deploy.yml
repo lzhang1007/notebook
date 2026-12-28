@@ -1,0 +1,62 @@
+name: Deploy Lzzz Blog to Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    name: Build & Deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      deployments: write
+    env:
+      CF_SEND_TELEMETRY: "false"
+      ASTRO_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Cache OG CJK font subset
+        uses: actions/cache@v4
+        with:
+          path: .cache/og-fonts
+          key: og-fonts-${{ hashFiles('src/content/blog/**') }}
+          restore-keys: |
+            og-fonts-
+
+      - name: Type check
+        run: pnpm run check
+
+      - name: Build (OG + Astro + Pagefind)
+        run: pnpm run build
+
+      - name: Verify Build Output (dry run)
+        run: pnpm exec cf deploy --prebuilt --dry-run
+
+      - name: Deploy to Cloudflare Workers
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: pnpm exec cf deploy --prebuilt
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

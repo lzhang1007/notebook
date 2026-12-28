@@ -1,0 +1,389 @@
+---
+import { siteConfig } from '@/config/site';
+
+const quickActions = [
+  { id: 'nav-home', label: '前往首页', hint: '/', action: 'navigate', target: '/' },
+  { id: 'nav-posts', label: '浏览全部文章', hint: '/posts', action: 'navigate', target: '/posts' },
+  { id: 'nav-archives', label: '查看时间轴归档', hint: '/archives', action: 'navigate', target: '/archives' },
+  { id: 'nav-tags', label: '浏览标签索引', hint: '/tags', action: 'navigate', target: '/tags' },
+  { id: 'nav-projects', label: '查看开源与项目', hint: '/projects', action: 'navigate', target: '/projects' },
+  { id: 'nav-about', label: '关于作者', hint: '/about', action: 'navigate', target: '/about' },
+  { id: 'act-theme', label: '切换深色 / 浅色主题', hint: 'Theme', action: 'theme', target: '' },
+  { id: 'act-rss', label: '订阅 RSS 源', hint: '/rss.xml', action: 'navigate', target: siteConfig.social.rss },
+];
+---
+
+<dialog
+  id="cmd-palette"
+  closedby="any"
+  aria-labelledby="cmd-palette-title"
+  class="m-auto mt-[12vh] w-[min(92vw,640px)] overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] p-0 text-[var(--fg)] shadow-2xl"
+>
+  <h1 id="cmd-palette-title" class="sr-only">命令面板与全文搜索</h1>
+
+  <div class="flex items-center gap-3 border-b border-[var(--border)] px-4 py-3.5">
+    <svg
+      class="h-4 w-4 shrink-0 text-[var(--accent)]"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" stroke-linecap="round" />
+    </svg>
+    <input
+      id="cmd-input"
+      type="search"
+      autofocus
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="搜索文章内容、代码关键词，或输入指令..."
+      class="w-full bg-transparent text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)] focus:outline-none"
+    />
+    <button
+      type="button"
+      id="cmd-close"
+      class="shrink-0 rounded-md border border-[var(--border)] px-1.5 py-0.5 font-mono text-[11px] text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--fg)]"
+      aria-label="关闭命令面板"
+    >
+      ESC
+    </button>
+  </div>
+
+  <div id="cmd-results" class="max-h-[60vh] overflow-y-auto p-2" role="listbox" aria-label="搜索与命令结果">
+    <div id="cmd-status" class="hidden px-3 py-6 text-center font-mono text-xs text-[var(--fg-muted)]"></div>
+
+    <div id="cmd-actions-section">
+      <div class="px-3 pb-1.5 pt-1 font-mono text-[11px] uppercase tracking-wider text-[var(--fg-muted)]">
+        快捷指令
+      </div>
+      <div id="cmd-actions-list" class="space-y-0.5">
+        {quickActions.map((item) => (
+          <button
+            type="button"
+            data-cmd-item
+            data-action={item.action}
+            data-target={item.target}
+            data-label={item.label.toLowerCase()}
+            class="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-[var(--fg-secondary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--fg)]"
+            role="option"
+          >
+            <span class="flex items-center gap-2.5 truncate">
+              <span class="font-mono text-xs text-[var(--accent)]">›</span>
+              <span class="truncate">{item.label}</span>
+            </span>
+            <span class="shrink-0 rounded border border-[var(--border)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--fg-muted)]">
+              {item.hint}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div id="cmd-search-section" class="hidden">
+      <div class="px-3 pb-1.5 pt-2 font-mono text-[11px] uppercase tracking-wider text-[var(--fg-muted)]">
+        文章检索结果
+      </div>
+      <div id="cmd-search-list" class="space-y-1"></div>
+    </div>
+  </div>
+
+  <div class="flex items-center justify-between border-t border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-2 font-mono text-[11px] text-[var(--fg-muted)]">
+    <div class="flex items-center gap-3">
+      <span>↑↓ 选择</span>
+      <span>↵ 打开</span>
+      <span>ESC 关闭</span>
+    </div>
+    <span>Pagefind 全文检索</span>
+  </div>
+</dialog>
+
+<script>
+  interface PagefindResultData {
+    url: string;
+    excerpt?: string;
+    meta?: { title?: string };
+  }
+
+  interface PagefindResult {
+    data: () => Promise<PagefindResultData>;
+  }
+
+  interface PagefindModule {
+    init?: () => Promise<void>;
+    search: (query: string) => Promise<{ results: PagefindResult[] }>;
+  }
+
+  declare global {
+    interface Window {
+      __lzzzCmdBound?: boolean;
+      __lzzzPagefind?: PagefindModule | null;
+      __lzzzPagefindUnavailable?: boolean;
+    }
+  }
+
+  let selectedIndex = 0;
+  let searchTimer: number | undefined;
+
+  function escapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  async function loadPagefind(): Promise<PagefindModule | null> {
+    if (window.__lzzzPagefind) return window.__lzzzPagefind;
+    if (window.__lzzzPagefindUnavailable) return null;
+    try {
+      const dynamicImport = new Function('p', 'return import(p)');
+      const pf = (await dynamicImport('/pagefind/pagefind.js')) as PagefindModule;
+      if (pf && typeof pf.init === 'function') {
+        await pf.init();
+      }
+      window.__lzzzPagefind = pf;
+      return pf;
+    } catch {
+      window.__lzzzPagefindUnavailable = true;
+      return null;
+    }
+  }
+
+  function getVisibleOptions(): HTMLButtonElement[] {
+    const container = document.getElementById('cmd-results');
+    if (!container) return [];
+    return Array.from(container.querySelectorAll<HTMLButtonElement>('[data-cmd-item]')).filter(
+      (el) => !el.classList.contains('hidden') && el.offsetParent !== null
+    );
+  }
+
+  function updateSelection(nextIndex: number) {
+    const options = getVisibleOptions();
+    if (options.length === 0) {
+      selectedIndex = -1;
+      return;
+    }
+    selectedIndex = (nextIndex + options.length) % options.length;
+    options.forEach((btn, idx) => {
+      const active = idx === selectedIndex;
+      btn.setAttribute('aria-selected', String(active));
+      btn.classList.toggle('bg-[var(--accent-soft)]', active);
+      btn.classList.toggle('text-[var(--fg)]', active);
+      if (active) {
+        btn.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  function toggleThemeFromPalette() {
+    const isDark = document.documentElement.classList.contains('dark');
+    const next = isDark ? 'light' : 'dark';
+    document.documentElement.classList.toggle('dark', next === 'dark');
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.setAttribute('content', next);
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      // ignore
+    }
+    window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: next } }));
+  }
+
+  function executeOption(btn: HTMLButtonElement, dialog: HTMLDialogElement) {
+    const action = btn.dataset.action;
+    const target = btn.dataset.target || '';
+    dialog.close();
+    if (action === 'theme') {
+      toggleThemeFromPalette();
+    } else if (action === 'navigate' && target) {
+      window.location.href = target;
+    }
+  }
+
+  async function runQuery(rawQuery: string) {
+    const query = rawQuery.trim();
+    const actionsList = document.getElementById('cmd-actions-list');
+    const actionsSection = document.getElementById('cmd-actions-section');
+    const searchSection = document.getElementById('cmd-search-section');
+    const searchList = document.getElementById('cmd-search-list');
+    const status = document.getElementById('cmd-status');
+    if (!actionsList || !actionsSection || !searchSection || !searchList || !status) return;
+
+    const actionButtons = Array.from(actionsList.querySelectorAll<HTMLButtonElement>('[data-cmd-item]'));
+    const lower = query.toLowerCase();
+
+    if (!query) {
+      actionButtons.forEach((b) => b.classList.remove('hidden'));
+      actionsSection.classList.remove('hidden');
+      searchSection.classList.add('hidden');
+      searchList.innerHTML = '';
+      status.classList.add('hidden');
+      updateSelection(0);
+      return;
+    }
+
+    let matchedActions = 0;
+    actionButtons.forEach((btn) => {
+      const label = btn.dataset.label || '';
+      const hint = (btn.dataset.target || '').toLowerCase();
+      const matched = label.includes(lower) || hint.includes(lower);
+      btn.classList.toggle('hidden', !matched);
+      if (matched) matchedActions++;
+    });
+    actionsSection.classList.toggle('hidden', matchedActions === 0);
+
+    searchList.innerHTML = '';
+    searchSection.classList.remove('hidden');
+    status.classList.remove('hidden');
+    status.textContent = '正在检索索引...';
+
+    const pf = await loadPagefind();
+    if (!pf) {
+      searchSection.classList.add('hidden');
+      status.textContent = '提示：当前为开发模式或尚未生成 Pagefind 索引，执行 pnpm build 后可体验全文搜索。';
+      updateSelection(0);
+      return;
+    }
+
+    const searchRes = await pf.search(query);
+    const items = await Promise.all(searchRes.results.slice(0, 8).map((r) => r.data()));
+
+    if (items.length === 0) {
+      searchSection.classList.add('hidden');
+      if (matchedActions === 0) {
+        status.textContent = `未找到与 “${query}” 匹配的文章或指令`;
+      } else {
+        status.classList.add('hidden');
+      }
+      updateSelection(0);
+      return;
+    }
+
+    status.classList.add('hidden');
+    searchList.innerHTML = items
+      .map((item) => {
+        const safeUrl = escapeHtml(item.url);
+        const safeTitle = escapeHtml(item.meta?.title || item.url);
+        const excerpt = (item.excerpt || '').replace(/<mark>/g, '<mark class="pf-mark">');
+        return `
+          <button
+            type="button"
+            data-cmd-item
+            data-action="navigate"
+            data-target="${safeUrl}"
+            class="flex w-full flex-col items-start gap-1 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[var(--accent-soft)]"
+            role="option"
+          >
+            <div class="flex w-full items-center justify-between gap-2">
+              <span class="truncate text-sm font-medium text-[var(--fg)]">${safeTitle}</span>
+              <span class="shrink-0 font-mono text-[10px] text-[var(--accent)]">↵</span>
+            </div>
+            ${excerpt ? `<div class="line-clamp-2 text-xs text-[var(--fg-muted)]">${excerpt}</div>` : ''}
+          </button>
+        `;
+      })
+      .join('');
+
+    updateSelection(0);
+  }
+
+  function setupDialog() {
+    const dialog = document.getElementById('cmd-palette') as HTMLDialogElement | null;
+    const input = document.getElementById('cmd-input') as HTMLInputElement | null;
+    const closeBtn = document.getElementById('cmd-close');
+    const results = document.getElementById('cmd-results');
+    if (!dialog || !input || !closeBtn || !results) return;
+
+    if (dialog.dataset.bound !== '1') {
+      dialog.dataset.bound = '1';
+
+      // Fallback light dismiss for browsers without <dialog closedby> (e.g. Safari)
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        let pressedOutside = false;
+        const outside = (e: PointerEvent) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        dialog.addEventListener('pointerdown', (e) => {
+          pressedOutside = outside(e);
+        });
+        dialog.addEventListener('pointerup', (e) => {
+          if (pressedOutside && outside(e)) dialog.close();
+        });
+      }
+
+      closeBtn.addEventListener('click', () => dialog.close());
+
+      dialog.addEventListener('close', () => {
+        dialog.returnValue = '';
+      });
+
+      results.addEventListener('click', (e) => {
+        const target = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-cmd-item]');
+        if (target) executeOption(target, dialog);
+      });
+
+      input.addEventListener('input', () => {
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(() => {
+          void runQuery(input.value);
+        }, 140);
+      });
+
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          updateSelection(selectedIndex + 1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          updateSelection(selectedIndex - 1);
+        } else if (e.key === 'Enter') {
+          const options = getVisibleOptions();
+          const current = options[selectedIndex];
+          if (current) {
+            e.preventDefault();
+            executeOption(current, dialog);
+          }
+        }
+      });
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-cmd-open]').forEach((btn) => {
+      if (btn.dataset.cmdBound === '1') return;
+      btn.dataset.cmdBound = '1';
+      btn.addEventListener('click', () => {
+        if (!dialog.open) {
+          dialog.showModal();
+          input.value = '';
+          void runQuery('');
+          input.focus();
+        }
+      });
+    });
+
+    if (!window.__lzzzCmdBound) {
+      window.__lzzzCmdBound = true;
+      window.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          const activeDialog = document.getElementById('cmd-palette') as HTMLDialogElement | null;
+          const activeInput = document.getElementById('cmd-input') as HTMLInputElement | null;
+          if (!activeDialog || !activeInput) return;
+          if (activeDialog.open) {
+            activeDialog.close();
+          } else {
+            activeDialog.showModal();
+            activeInput.value = '';
+            void runQuery('');
+            activeInput.focus();
+          }
+        }
+      });
+    }
+  }
+
+  document.addEventListener('astro:page-load', setupDialog);
+</script>

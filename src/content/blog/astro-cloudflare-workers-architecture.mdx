@@ -1,0 +1,85 @@
+---
+title: "用 Astro + Cloudflare Workers 构建边缘原生个人博客"
+description: "拆解 Lzzz的后花园 的完整架构：静态预渲染、Workers KV 实时统计、Pagefind 中文搜索、构建期 OG 封面与 GitHub Actions 自动发布。"
+pubDate: 2026-12-28
+category: "架构设计"
+tags: ["Astro", "Cloudflare Workers", "Tailwind", "CI/CD"]
+featured: true
+heroBadge: "ARCHITECTURE"
+---
+import Callout from '@/components/mdx/Callout.astro';
+import TerminalCard from '@/components/mdx/TerminalCard.astro';
+
+从零构建一个兼顾**科技感视觉**、**极致加载速度**与**硬核技术写作体验**的个人博客，最理想的方式并不是把整站塞进沉重的运行时框架，而是让静态内容在构建期彻底固化，仅把真正需要状态的接口下沉到边缘节点。
+
+本文将拆解本站 `Lzzz的后花园`（`lzhang.tech`）的整体架构设计与关键工程实现。
+
+<Callout type="tip" title="核心设计原则">
+  所有文章页面、归档、标签、RSS、OG 封面和 Pagefind 搜索索引均在 CI 阶段预生成并托管到 Cloudflare Workers Static Assets；只有阅读量与点赞接口 `/api/stats/[slug]` 会触发 Worker 计算并读写 KV。
+</Callout>
+
+## 整体请求拓扑
+
+当读者访问博客时，绝大多数流量都会直接命中 Cloudflare 全球边缘节点上的静态资源，延迟通常在几十毫秒以内：
+
+```mermaid
+flowchart LR
+  A["读者浏览器"] --> B["Cloudflare Edge (lzhang.tech)"]
+  B -->|"HTML / CSS / JS / Pagefind"| C["Workers Static Assets"]
+  B -->|"/api/stats/[slug]"| D["Astro Worker Endpoint"]
+  D <--> E["Workers KV (BLOG_STATS)"]
+  F["GitHub Push main"] --> G["GitHub Actions CI"]
+  G -->|"OG + Astro Build + Pagefind"| H["cf deploy --prebuilt"]
+  H --> C
+  H --> D
+```
+
+## 类型安全配置与 Diff 示例
+
+在 **Astro 7 + `@astrojs/cloudflare` v15** 架构中，静态站点和按需渲染 API 可以通过类型安全的 `cloudflare.config.ts`（搭配 Cloudflare CLI `cf` 1.0）优雅地共存于同一个 Worker 工程中：
+
+```ts title="cloudflare.config.ts" {8-15}
+import { bindings, defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'lzzz-notebook',
+    compatibilityDate: '2026-12-28',
+    compatibilityFlags: ['nodejs_compat', 'global_fetch_strictly_public'],
+    domains: ['lzhang.tech'],
+    assets: {
+      notFoundHandling: '404-page',
+      runWorkerFirst: ['/api/*'],
+    },
+    env: {
+      BLOG_STATS: bindings.kv(),
+    },
+  },
+});
+```
+
+而在读取 KV 绑定时，Astro 6+ 不再使用旧版的 `Astro.locals.runtime.env`，而是直接通过 `cloudflare:workers` 模块导入：
+
+```ts title="src/pages/api/stats/[slug].ts"
+- const kv = Astro.locals.runtime.env.BLOG_STATS;
++ import { env } from 'cloudflare:workers';
++ const kv = env.BLOG_STATS;
+
+export const prerender = false;
+```
+
+## 自动化构建流水线
+
+每次向 `main` 分支推送文章或代码，GitHub Actions 会自动串联以下阶段：
+
+<TerminalCard title="ci-pipeline · deploy.yml" command="pnpm run check && pnpm run build && pnpm exec cf deploy --prebuilt">
+  <p>✓ [check] Astro TypeScript &amp; 模板静态检查通过</p>
+  <p>✓ [og] 已生成 1200×630 中文字体 OG 封面图</p>
+  <p>✓ [build] 静态页面与 Worker 入口打包完成</p>
+  <p>✓ [pagefind] 中文全文检索索引已写入 static 产物</p>
+  <p>✓ [deploy] 已发布至 https://lzhang.tech</p>
+</TerminalCard>
+
+## 小结
+
+这种 **Static-First + Edge API** 的组合既保留了静态博客零运维、极速秒开的优势，又拥有现代动态应用所需的实时交互能力。按下 <kbd>⌘K</kbd> 可以立即体验全站检索与主题切换。

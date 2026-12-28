@@ -1,0 +1,155 @@
+---
+import type { MarkdownHeading } from 'astro';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import TableOfContents from '@/components/TableOfContents.astro';
+import PostStats from '@/components/PostStats.astro';
+import Giscus from '@/components/Giscus.astro';
+import { formatZhDateLong, getOgImagePath, getTagSlug, type BlogPost } from '@/lib/posts';
+import { estimateReadingTime } from '@/lib/reading-time';
+
+interface Props {
+  post: BlogPost;
+  headings: MarkdownHeading[];
+  prevPost?: BlogPost | null;
+  nextPost?: BlogPost | null;
+}
+
+const { post, headings, prevPost = null, nextPost = null } = Astro.props;
+const reading = estimateReadingTime(post.body ?? '');
+const ogImage = getOgImagePath(post.id);
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  ogImage={ogImage}
+  type="article"
+  publishedTime={post.data.pubDate}
+  updatedTime={post.data.updatedDate}
+  tags={post.data.tags}
+>
+  <div class="mx-auto max-w-6xl">
+    <!-- Back link -->
+    <div class="mb-6">
+      <a
+        href="/posts/"
+        class="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
+      >
+        <span>←</span>
+        <span>返回文章列表</span>
+      </a>
+    </div>
+
+    <!-- Article Header -->
+    <header class="tech-card mb-10 rounded-3xl p-6 sm:p-10">
+      <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+        <span class="rounded-full border border-[var(--accent)]/40 bg-[var(--accent-soft)] px-3 py-1 font-medium text-[var(--accent)]">
+          {post.data.category}
+        </span>
+        {post.data.heroBadge && (
+          <span class="rounded-full border border-indigo-400/35 bg-indigo-500/12 px-3 py-1 text-indigo-400">
+            {post.data.heroBadge}
+          </span>
+        )}
+        <span class="text-[var(--fg-muted)]">·</span>
+        <time datetime={post.data.pubDate.toISOString()} class="text-[var(--fg-muted)]">
+          {formatZhDateLong(post.data.pubDate)}
+        </time>
+        <span class="text-[var(--fg-muted)]">·</span>
+        <span class="text-[var(--fg-muted)]">{reading.text}</span>
+      </div>
+
+      <h1
+        class="mt-5 text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl lg:text-[2.6rem] lg:leading-[1.22]"
+        data-pagefind-meta="title"
+      >
+        {post.data.title}
+      </h1>
+
+      <p class="mt-4 max-w-3xl text-base leading-relaxed text-[var(--fg-muted)] sm:text-lg">
+        {post.data.description}
+      </p>
+
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-5">
+        <div class="flex flex-wrap items-center gap-2">
+          {post.data.tags.map((tag) => (
+            <a
+              href={`/tags/${getTagSlug(tag)}/`}
+              class="rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-xs text-[var(--fg-secondary)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
+            >
+              #{tag}
+            </a>
+          ))}
+        </div>
+
+        <PostStats slug={post.id} variant="inline" />
+      </div>
+    </header>
+
+    <!-- Main Body + Sticky TOC -->
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_240px]">
+      <div class="min-w-0">
+        <div class="lg:hidden">
+          <TableOfContents headings={headings} />
+        </div>
+
+        <article class="prose-tech" data-pagefind-body>
+          <span class="sr-only" data-pagefind-filter="分类">{post.data.category}</span>
+          <slot />
+        </article>
+
+        <!-- Updated Notice -->
+        {post.data.updatedDate && (
+          <div class="mt-10 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3 font-mono text-xs text-[var(--fg-muted)]">
+            最后更新于 {formatZhDateLong(post.data.updatedDate)}
+          </div>
+        )}
+
+        <!-- Like CTA -->
+        <div class="mt-10">
+          <PostStats slug={post.id} variant="card" />
+        </div>
+
+        <!-- Prev / Next Navigation -->
+        {(prevPost || nextPost) && (
+          <nav class="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label="上下篇文章导航">
+            {prevPost ? (
+              <a
+                href={`/posts/${prevPost.id}/`}
+                class="tech-card group flex flex-col gap-1.5 rounded-2xl p-5"
+              >
+                <span class="font-mono text-xs text-[var(--fg-muted)]">← 上一篇</span>
+                <span class="text-sm font-semibold text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+                  {prevPost.data.title}
+                </span>
+              </a>
+            ) : (
+              <div></div>
+            )}
+            {nextPost ? (
+              <a
+                href={`/posts/${nextPost.id}/`}
+                class="tech-card group flex flex-col gap-1.5 rounded-2xl p-5 text-left sm:text-right"
+              >
+                <span class="font-mono text-xs text-[var(--fg-muted)]">下一篇 →</span>
+                <span class="text-sm font-semibold text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+                  {nextPost.data.title}
+                </span>
+              </a>
+            ) : (
+              <div></div>
+            )}
+          </nav>
+        )}
+
+        <!-- Giscus Comments -->
+        <Giscus />
+      </div>
+
+      <!-- Desktop Sticky TOC -->
+      <div class="hidden lg:block">
+        <TableOfContents headings={headings} />
+      </div>
+    </div>
+  </div>
+</BaseLayout>

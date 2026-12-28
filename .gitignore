@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+.astro/
+.wrangler/
+.cloudflare/
+public/og/
+
+# Local env & secrets
+.dev.vars
+.env
+.env.*
+!.env.example
+
+# Cache & OS
+.cache/
+.DS_Store
+*.log

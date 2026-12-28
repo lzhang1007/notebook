@@ -1,0 +1,49 @@
+---
+interface Props {
+  type?: 'info' | 'tip' | 'warning' | 'danger';
+  title?: string;
+}
+
+const { type = 'info', title } = Astro.props;
+
+const meta = {
+  info: {
+    label: title || 'NOTE',
+    border: 'border-cyan-500/40',
+    bg: 'bg-cyan-500/8',
+    badge: 'text-cyan-400',
+    dot: 'bg-cyan-400',
+  },
+  tip: {
+    label: title || 'TIP',
+    border: 'border-emerald-500/40',
+    bg: 'bg-emerald-500/8',
+    badge: 'text-emerald-400',
+    dot: 'bg-emerald-400',
+  },
+  warning: {
+    label: title || 'WARNING',
+    border: 'border-amber-500/40',
+    bg: 'bg-amber-500/8',
+    badge: 'text-amber-400',
+    dot: 'bg-amber-400',
+  },
+  danger: {
+    label: title || 'CAUTION',
+    border: 'border-rose-500/40',
+    bg: 'bg-rose-500/8',
+    badge: 'text-rose-400',
+    dot: 'bg-rose-400',
+  },
+}[type];
+---
+
+<aside class:list={['my-6 rounded-xl border p-4 sm:p-5', meta.border, meta.bg]}>
+  <div class:list={['mb-2 flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-wider', meta.badge]}>
+    <span class:list={['h-2 w-2 rounded-full', meta.dot]} aria-hidden="true"></span>
+    <span>{meta.label}</span>
+  </div>
+  <div class="space-y-2 text-sm leading-relaxed text-[var(--fg-secondary)] [&>p]:m-0">
+    <slot />
+  </div>
+</aside>
