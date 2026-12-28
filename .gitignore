@@ -17,5 +17,6 @@ public/og/
 
 # Cache & OS
 .cache/
+.idea/
 .DS_Store
 *.log

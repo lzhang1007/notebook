@@ -35,9 +35,9 @@ export const siteConfig = {
    */
   giscus: {
     repo: 'lzhang1007/notebook',
-    repoId: '',
+    repoId: 'R_kgDOWkjy5w',
     category: 'Announcements',
-    categoryId: '',
+    categoryId: 'DIC_kwDOWkjy584DOj8W',
     mapping: 'pathname',
     lang: 'zh-CN',
   },
