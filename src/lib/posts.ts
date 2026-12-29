@@ -130,3 +130,100 @@ export async function getSeriesForPost(post: BlogPost): Promise<SeriesGroup | nu
   const all = await getAllSeries();
   return all.find((s) => s.name === seriesName) ?? null;
 }
+
+export async function getRelatedPosts(currentPost: BlogPost, limit = 3): Promise<BlogPost[]> {
+  const posts = await getPublishedPosts();
+  const currentTags = new Set(currentPost.data.tags);
+
+  const scored = posts
+    .filter((p) => p.id !== currentPost.id)
+    .map((post) => {
+      let score = 0;
+      for (const tag of post.data.tags) {
+        if (currentTags.has(tag)) score += 3;
+      }
+      if (currentPost.data.series && post.data.series === currentPost.data.series) {
+        score += 2;
+      }
+      if (post.data.category === currentPost.data.category) {
+        score += 1;
+      }
+      return { post, score };
+    })
+    .sort((a, b) => b.score - a.score || b.post.data.pubDate.valueOf() - a.post.data.pubDate.valueOf());
+
+  return scored.slice(0, limit).map((item) => item.post);
+}
+
+export interface GraphNode {
+  id: string;
+  label: string;
+  type: 'post' | 'tag' | 'series';
+  href: string;
+  meta: string;
+  degree: number;
+}
+
+export interface GraphLink {
+  source: string;
+  target: string;
+  kind: 'tag' | 'series';
+}
+
+export async function getGraphData(): Promise<{ nodes: GraphNode[]; links: GraphLink[] }> {
+  const posts = await getPublishedPosts();
+  const nodeMap = new Map<string, GraphNode>();
+  const links: GraphLink[] = [];
+
+  for (const post of posts) {
+    const postNodeId = `post:${post.id}`;
+    nodeMap.set(postNodeId, {
+      id: postNodeId,
+      label: post.data.title,
+      type: 'post',
+      href: `/posts/${post.id}/`,
+      meta: `${post.data.category} · ${formatZhDate(post.data.pubDate)}`,
+      degree: 0,
+    });
+
+    if (post.data.series?.trim()) {
+      const seriesName = post.data.series.trim();
+      const seriesNodeId = `series:${seriesName}`;
+      if (!nodeMap.has(seriesNodeId)) {
+        nodeMap.set(seriesNodeId, {
+          id: seriesNodeId,
+          label: seriesName,
+          type: 'series',
+          href: '/series/',
+          meta: '系列专栏',
+          degree: 0,
+        });
+      }
+      links.push({ source: postNodeId, target: seriesNodeId, kind: 'series' });
+      nodeMap.get(postNodeId)!.degree += 1;
+      nodeMap.get(seriesNodeId)!.degree += 1;
+    }
+
+    for (const tag of post.data.tags) {
+      const tagNodeId = `tag:${tag}`;
+      if (!nodeMap.has(tagNodeId)) {
+        nodeMap.set(tagNodeId, {
+          id: tagNodeId,
+          label: `#${tag}`,
+          type: 'tag',
+          href: `/tags/${getTagSlug(tag)}/`,
+          meta: '主题标签',
+          degree: 0,
+        });
+      }
+      links.push({ source: postNodeId, target: tagNodeId, kind: 'tag' });
+      nodeMap.get(postNodeId)!.degree += 1;
+      nodeMap.get(tagNodeId)!.degree += 1;
+    }
+  }
+
+  return {
+    nodes: Array.from(nodeMap.values()),
+    links,
+  };
+}

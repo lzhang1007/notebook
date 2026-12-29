@@ -1,0 +1,540 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getGraphData } from '@/lib/posts';
+
+const graphData = await getGraphData();
+const postCount = graphData.nodes.filter((n) => n.type === 'post').length;
+const seriesCount = graphData.nodes.filter((n) => n.type === 'series').length;
+const tagCount = graphData.nodes.filter((n) => n.type === 'tag').length;
+---
+
+<BaseLayout title="知识图谱" description="可视化探索文章、系列专栏与技术标签之间的星轨关联。">
+  <header class="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+    <div class="space-y-2">
+      <div class="font-mono text-xs text-[var(--accent)]">GRAPH · 知识星图</div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">知识图谱</h1>
+      <p class="text-sm text-[var(--fg-muted)]">
+        拖拽节点、滚轮缩放、悬停高亮关联路径，单击任意节点即可直达对应内容。
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+      <button
+        type="button"
+        data-graph-filter="post"
+        aria-pressed="true"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-cyan-500/12 px-2.5 py-1 text-cyan-400 transition-opacity data-[off=true]:opacity-40"
+      >
+        <span class="h-2 w-2 rounded-full bg-cyan-400"></span>
+        <span>文章 ({postCount})</span>
+      </button>
+      <button
+        type="button"
+        data-graph-filter="series"
+        aria-pressed="true"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-emerald-400/40 bg-emerald-500/12 px-2.5 py-1 text-emerald-400 transition-opacity data-[off=true]:opacity-40"
+      >
+        <span class="h-2 w-2 rounded-full bg-emerald-400"></span>
+        <span>专栏 ({seriesCount})</span>
+      </button>
+      <button
+        type="button"
+        data-graph-filter="tag"
+        aria-pressed="true"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-400/40 bg-indigo-500/12 px-2.5 py-1 text-indigo-400 transition-opacity data-[off=true]:opacity-40"
+      >
+        <span class="h-2 w-2 rounded-full bg-indigo-400"></span>
+        <span>标签 ({tagCount})</span>
+      </button>
+    </div>
+  </header>
+
+  <section class="tech-card relative overflow-hidden rounded-3xl p-0">
+    <!-- Toolbar -->
+    <div class="absolute right-4 top-4 z-10 flex items-center gap-1.5">
+      <button
+        type="button"
+        id="graph-zoom-in"
+        class="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)]/85 font-mono text-sm text-[var(--fg-secondary)] backdrop-blur-md transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--accent)]"
+        aria-label="放大"
+      >
+        +
+      </button>
+      <button
+        type="button"
+        id="graph-zoom-out"
+        class="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)]/85 font-mono text-sm text-[var(--fg-secondary)] backdrop-blur-md transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--accent)]"
+        aria-label="缩小"
+      >
+        −
+      </button>
+      <button
+        type="button"
+        id="graph-reset"
+        class="rounded-lg border border-[var(--border-strong)] bg-[var(--bg)]/85 px-2.5 py-1.5 font-mono text-[11px] text-[var(--fg-secondary)] backdrop-blur-md transition-colors hover:border-[var(--accent)]/60 hover:text-[var(--accent)]"
+      >
+        重置视图
+      </button>
+    </div>
+
+    <!-- Hover Tooltip Card -->
+    <div
+      id="graph-tooltip"
+      class="pointer-events-none absolute bottom-4 left-4 z-10 hidden max-w-xs rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)]/90 px-4 py-3 shadow-xl backdrop-blur-md"
+    >
+      <div id="graph-tooltip-meta" class="font-mono text-[10px] uppercase tracking-wider text-[var(--accent)]"></div>
+      <div id="graph-tooltip-title" class="mt-1 text-sm font-semibold text-[var(--fg)]"></div>
+      <div class="mt-1 font-mono text-[10px] text-[var(--fg-muted)]">单击打开 · 拖拽调整位置</div>
+    </div>
+
+    <canvas
+      id="knowledge-graph-canvas"
+      class="block h-[540px] w-full cursor-grab touch-none active:cursor-grabbing sm:h-[620px]"
+      aria-label="知识图谱交互画布"
+    ></canvas>
+  </section>
+
+  <script is:inline type="application/json" id="graph-data" set:html={JSON.stringify(graphData)}></script>
+</BaseLayout>
+
+<script>
+  interface RawNode {
+    id: string;
+    label: string;
+    type: 'post' | 'tag' | 'series';
+    href: string;
+    meta: string;
+    degree: number;
+  }
+
+  interface SimNode extends RawNode {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    radius: number;
+  }
+
+  interface SimLink {
+    source: SimNode;
+    target: SimNode;
+    kind: 'tag' | 'series';
+  }
+
+  let cleanupGraph: (() => void) | null = null;
+
+  function initKnowledgeGraph() {
+    if (cleanupGraph) {
+      cleanupGraph();
+      cleanupGraph = null;
+    }
+
+    const canvas = document.getElementById('knowledge-graph-canvas') as HTMLCanvasElement | null;
+    const dataEl = document.getElementById('graph-data');
+    if (!canvas || !dataEl) return;
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const parsed = JSON.parse(dataEl.textContent || '{"nodes":[],"links":[]}') as {
+      nodes: RawNode[];
+      links: Array<{ source: string; target: string; kind: 'tag' | 'series' }>;
+    };
+
+    const enabledTypes = new Set<'post' | 'tag' | 'series'>(['post', 'series', 'tag']);
+
+    const nodes: SimNode[] = parsed.nodes.map((n, idx) => {
+      const angle = (idx / Math.max(1, parsed.nodes.length)) * Math.PI * 2;
+      const dist = n.type === 'post' ? 90 : n.type === 'series' ? 140 : 190;
+      return {
+        ...n,
+        x: Math.cos(angle) * dist + (Math.random() - 0.5) * 40,
+        y: Math.sin(angle) * dist + (Math.random() - 0.5) * 40,
+        vx: 0,
+        vy: 0,
+        radius:
+          n.type === 'post'
+            ? 10 + Math.min(8, n.degree * 1.3)
+            : n.type === 'series'
+              ? 12 + Math.min(6, n.degree * 1.2)
+              : 6 + Math.min(6, n.degree * 1.1),
+      };
+    });
+
+    const nodeById = new Map(nodes.map((n) => [n.id, n]));
+    const links: SimLink[] = parsed.links
+      .map((l) => {
+        const s = nodeById.get(l.source);
+        const t = nodeById.get(l.target);
+        return s && t ? { source: s, target: t, kind: l.kind } : null;
+      })
+      .filter((x): x is SimLink => x !== null);
+
+    let width = 800;
+    let height = 600;
+    let dpr = window.devicePixelRatio || 1;
+    let camX = 0;
+    let camY = 0;
+    let zoom = 1;
+    let rafId = 0;
+    let ticks = 0;
+
+    let hoveredNode: SimNode | null = null;
+    let draggedNode: SimNode | null = null;
+    let isPanning = false;
+    let pointerDownPos = { x: 0, y: 0 };
+    let lastPointerPos = { x: 0, y: 0 };
+    let movedDist = 0;
+
+    const tooltip = document.getElementById('graph-tooltip');
+    const tooltipMeta = document.getElementById('graph-tooltip-meta');
+    const tooltipTitle = document.getElementById('graph-tooltip-title');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function resize() {
+      if (!canvas || !ctx) return;
+      const rect = canvas.getBoundingClientRect();
+      width = Math.max(300, rect.width);
+      height = Math.max(360, rect.height);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function toWorld(clientX: number, clientY: number) {
+      const rect = canvas!.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      return {
+        x: (sx - width / 2 - camX) / zoom,
+        y: (sy - height / 2 - camY) / zoom,
+      };
+    }
+
+    function findNode(wx: number, wy: number): SimNode | null {
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const n = nodes[i];
+        if (!enabledTypes.has(n.type)) continue;
+        const dx = wx - n.x;
+        const dy = wy - n.y;
+        const hitR = n.radius + 7;
+        if (dx * dx + dy * dy <= hitR * hitR) return n;
+      }
+      return null;
+    }
+
+    function getNeighbors(node: SimNode): Set<string> {
+      const set = new Set<string>([node.id]);
+      for (const l of links) {
+        if (l.source.id === node.id) set.add(l.target.id);
+        if (l.target.id === node.id) set.add(l.source.id);
+      }
+      return set;
+    }
+
+    function stepPhysics() {
+      const repulsion = 2600;
+      const springLen = 108;
+      const springK = 0.045;
+      const gravity = 0.015;
+      const damping = 0.84;
+
+      for (let i = 0; i < nodes.length; i++) {
+        const a = nodes[i];
+        if (!enabledTypes.has(a.type)) continue;
+        for (let j = i + 1; j < nodes.length; j++) {
+          const b = nodes[j];
+          if (!enabledTypes.has(b.type)) continue;
+          let dx = b.x - a.x;
+          let dy = b.y - a.y;
+          let distSq = dx * dx + dy * dy;
+          if (distSq < 1) {
+            dx = 1;
+            dy = 0.5;
+            distSq = 1.25;
+          }
+          const force = repulsion / distSq;
+          const dist = Math.sqrt(distSq);
+          const fx = (dx / dist) * force;
+          const fy = (dy / dist) * force;
+          if (a !== draggedNode) {
+            a.vx -= fx;
+            a.vy -= fy;
+          }
+          if (b !== draggedNode) {
+            b.vx += fx;
+            b.vy += fy;
+          }
+        }
+      }
+
+      for (const l of links) {
+        if (!enabledTypes.has(l.source.type) || !enabledTypes.has(l.target.type)) continue;
+        const dx = l.target.x - l.source.x;
+        const dy = l.target.y - l.source.y;
+        const dist = Math.max(1, Math.sqrt(dx * dx + dy * dy));
+        const targetDist = l.kind === 'series' ? 88 : springLen;
+        const f = (dist - targetDist) * springK;
+        const fx = (dx / dist) * f;
+        const fy = (dy / dist) * f;
+        if (l.source !== draggedNode) {
+          l.source.vx += fx;
+          l.source.vy += fy;
+        }
+        if (l.target !== draggedNode) {
+          l.target.vx -= fx;
+          l.target.vy -= fy;
+        }
+      }
+
+      for (const n of nodes) {
+        if (!enabledTypes.has(n.type) || n === draggedNode) continue;
+        n.vx -= n.x * gravity;
+        n.vy -= n.y * gravity;
+        n.vx *= damping;
+        n.vy *= damping;
+        n.x += n.vx;
+        n.y += n.vy;
+      }
+    }
+
+    function draw() {
+      if (!ctx) return;
+      const isDark = document.documentElement.classList.contains('dark');
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.save();
+      ctx.translate(width / 2 + camX, height / 2 + camY);
+      ctx.scale(zoom, zoom);
+
+      const neighbors = hoveredNode ? getNeighbors(hoveredNode) : null;
+
+      // Draw links
+      for (const l of links) {
+        if (!enabledTypes.has(l.source.type) || !enabledTypes.has(l.target.type)) continue;
+        const active = !neighbors || (l.source.id === hoveredNode?.id || l.target.id === hoveredNode?.id);
+        ctx.beginPath();
+        ctx.moveTo(l.source.x, l.source.y);
+        ctx.lineTo(l.target.x, l.target.y);
+        if (l.kind === 'series') {
+          ctx.strokeStyle = active
+            ? isDark ? 'rgba(52, 211, 153, 0.7)' : 'rgba(5, 150, 105, 0.65)'
+            : isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.08)';
+          ctx.lineWidth = active ? 2 : 1;
+        } else {
+          ctx.strokeStyle = active
+            ? isDark ? 'rgba(56, 189, 248, 0.45)' : 'rgba(8, 145, 178, 0.4)'
+            : isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(15, 23, 42, 0.07)';
+          ctx.lineWidth = active ? 1.4 : 0.8;
+        }
+        ctx.stroke();
+      }
+
+      // Draw nodes
+      const colors = {
+        post: isDark ? '#22d3ee' : '#0891b2',
+        series: isDark ? '#34d399' : '#059669',
+        tag: isDark ? '#818cf8' : '#6366f1',
+      };
+
+      ctx.font = '500 12px "JetBrains Mono", "PingFang SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+
+      for (const n of nodes) {
+        if (!enabledTypes.has(n.type)) continue;
+        const highlighted = !neighbors || neighbors.has(n.id);
+        const color = colors[n.type];
+
+        ctx.globalAlpha = highlighted ? 1 : 0.22;
+
+        // Glow ring
+        if (n === hoveredNode || n.type === 'post' || n.type === 'series') {
+          ctx.beginPath();
+          ctx.arc(n.x, n.y, n.radius + (n === hoveredNode ? 8 : 4), 0, Math.PI * 2);
+          ctx.fillStyle = n === hoveredNode
+            ? `${color}40`
+            : `${color}1c`;
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+
+        const shortLabel = n.label.length > 16 ? `${n.label.slice(0, 16)}…` : n.label;
+        ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+        ctx.fillText(shortLabel, n.x, n.y + n.radius + 6);
+      }
+
+      ctx.globalAlpha = 1;
+      ctx.restore();
+    }
+
+    function updateTooltip(node: SimNode | null) {
+      if (!tooltip || !tooltipMeta || !tooltipTitle) return;
+      if (!node) {
+        tooltip.classList.add('hidden');
+        return;
+      }
+      tooltip.classList.remove('hidden');
+      tooltipMeta.textContent = node.meta;
+      tooltipTitle.textContent = node.label;
+    }
+
+    function loop() {
+      if (!reduceMotion && (ticks < 240 || draggedNode)) {
+        stepPhysics();
+        ticks++;
+      }
+      draw();
+      rafId = window.requestAnimationFrame(loop);
+    }
+
+    // Pre-settle physics cleanly when reduced motion is enabled
+    if (reduceMotion) {
+      for (let i = 0; i < 160; i++) stepPhysics();
+    }
+
+    const onPointerDown = (e: PointerEvent) => {
+      canvas.setPointerCapture(e.pointerId);
+      const w = toWorld(e.clientX, e.clientY);
+      const hit = findNode(w.x, w.y);
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      lastPointerPos = { x: e.clientX, y: e.clientY };
+      movedDist = 0;
+      if (hit) {
+        draggedNode = hit;
+        hit.vx = 0;
+        hit.vy = 0;
+      } else {
+        isPanning = true;
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const dx = e.clientX - lastPointerPos.x;
+      const dy = e.clientY - lastPointerPos.y;
+      movedDist += Math.hypot(dx, dy);
+      lastPointerPos = { x: e.clientX, y: e.clientY };
+
+      if (draggedNode) {
+        const w = toWorld(e.clientX, e.clientY);
+        draggedNode.x = w.x;
+        draggedNode.y = w.y;
+        hoveredNode = draggedNode;
+        updateTooltip(hoveredNode);
+        if (reduceMotion) draw();
+        return;
+      }
+
+      if (isPanning) {
+        camX += dx;
+        camY += dy;
+        if (reduceMotion) draw();
+        return;
+      }
+
+      const w = toWorld(e.clientX, e.clientY);
+      hoveredNode = findNode(w.x, w.y);
+      canvas.style.cursor = hoveredNode ? 'pointer' : 'grab';
+      updateTooltip(hoveredNode);
+    };
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (draggedNode && movedDist < 6) {
+        window.location.href = draggedNode.href;
+      }
+      if (canvas.hasPointerCapture(e.pointerId)) {
+        canvas.releasePointerCapture(e.pointerId);
+      }
+      draggedNode = null;
+      isPanning = false;
+      void pointerDownPos;
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      zoom = Math.min(2.6, Math.max(0.45, zoom * factor));
+      if (reduceMotion) draw();
+    };
+
+    const onThemeChange = () => draw();
+
+    const zoomInBtn = document.getElementById('graph-zoom-in');
+    const zoomOutBtn = document.getElementById('graph-zoom-out');
+    const resetBtn = document.getElementById('graph-reset');
+
+    const onZoomIn = () => {
+      zoom = Math.min(2.6, zoom * 1.2);
+      draw();
+    };
+    const onZoomOut = () => {
+      zoom = Math.max(0.45, zoom / 1.2);
+      draw();
+    };
+    const onReset = () => {
+      camX = 0;
+      camY = 0;
+      zoom = 1;
+      ticks = 0;
+      draw();
+    };
+
+    document.querySelectorAll<HTMLButtonElement>('[data-graph-filter]').forEach((btn) => {
+      btn.onclick = () => {
+        const type = btn.dataset.graphFilter as 'post' | 'tag' | 'series';
+        if (enabledTypes.has(type)) {
+          if (enabledTypes.size === 1) return;
+          enabledTypes.delete(type);
+          btn.dataset.off = 'true';
+          btn.setAttribute('aria-pressed', 'false');
+        } else {
+          enabledTypes.add(type);
+          btn.dataset.off = 'false';
+          btn.setAttribute('aria-pressed', 'true');
+        }
+        ticks = 0;
+        draw();
+      };
+    });
+
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('resize', resize);
+    window.addEventListener('theme-change', onThemeChange);
+    zoomInBtn?.addEventListener('click', onZoomIn);
+    zoomOutBtn?.addEventListener('click', onZoomOut);
+    resetBtn?.addEventListener('click', onReset);
+
+    resize();
+    draw();
+    rafId = window.requestAnimationFrame(loop);
+
+    cleanupGraph = () => {
+      window.cancelAnimationFrame(rafId);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('wheel', onWheel);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('theme-change', onThemeChange);
+      zoomInBtn?.removeEventListener('click', onZoomIn);
+      zoomOutBtn?.removeEventListener('click', onZoomOut);
+      resetBtn?.removeEventListener('click', onReset);
+    };
+  }
+
+  document.addEventListener('astro:page-load', initKnowledgeGraph);
+  document.addEventListener('astro:before-swap', () => {
+    if (cleanupGraph) {
+      cleanupGraph();
+      cleanupGraph = null;
+    }
+  });
+</script>

@@ -292,6 +292,34 @@ dialog#img-lightbox {
   margin-top: 1.85em;
 }
 
+.heading-anchor-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 0.45rem;
+  padding: 0 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.8em;
+  font-weight: 500;
+  color: var(--fg-muted);
+  opacity: 0;
+  border-radius: 0.3rem;
+  transition: opacity 160ms ease, color 160ms ease;
+  cursor: pointer;
+}
+
+.prose-tech h2:hover .heading-anchor-btn,
+.prose-tech h3:hover .heading-anchor-btn,
+.heading-anchor-btn:focus-visible,
+.heading-anchor-btn[data-copied="true"] {
+  opacity: 1;
+}
+
+.heading-anchor-btn:hover,
+.heading-anchor-btn[data-copied="true"] {
+  color: var(--accent);
+}
+
 .prose-tech h4 {
   font-size: 1.06rem;
   margin-top: 1.5em;

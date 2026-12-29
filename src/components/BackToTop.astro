@@ -1,0 +1,100 @@
+---
+---
+
+<button
+  type="button"
+  id="back-to-top"
+  aria-label="返回顶部"
+  title="返回顶部"
+  class="pointer-events-none fixed bottom-6 right-6 z-40 flex h-11 w-11 translate-y-3 items-center justify-center rounded-full border border-[var(--border-strong)] bg-[var(--bg)]/85 text-[var(--fg-secondary)] opacity-0 shadow-lg backdrop-blur-md transition-all duration-200 hover:border-[var(--accent)]/60 hover:text-[var(--accent)]"
+>
+  <svg class="absolute inset-0 h-11 w-11 -rotate-90" viewBox="0 0 44 44" aria-hidden="true">
+    <circle
+      cx="22"
+      cy="22"
+      r="19"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      class="opacity-15"
+    />
+    <circle
+      id="btt-ring"
+      cx="22"
+      cy="22"
+      r="19"
+      fill="none"
+      stroke="var(--accent)"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-dasharray="119.38"
+      stroke-dashoffset="119.38"
+    />
+  </svg>
+  <svg class="relative h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="m18 15-6-6-6 6" />
+  </svg>
+</button>
+
+<script>
+  let cleanupBtt: (() => void) | null = null;
+  const CIRCUMFERENCE = 2 * Math.PI * 19;
+
+  function initBackToTop() {
+    if (cleanupBtt) {
+      cleanupBtt();
+      cleanupBtt = null;
+    }
+
+    const btn = document.getElementById('back-to-top');
+    const ring = document.getElementById('btt-ring') as SVGCircleElement | null;
+    if (!btn || !ring) return;
+
+    let rafId = 0;
+
+    function update() {
+      rafId = 0;
+      if (!btn || !ring) return;
+      const scrollTop = window.scrollY;
+      const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const progress = Math.min(1, Math.max(0, scrollTop / maxScroll));
+      ring.style.strokeDashoffset = String((CIRCUMFERENCE * (1 - progress)).toFixed(2));
+
+      const show = scrollTop > 320;
+      btn.classList.toggle('opacity-0', !show);
+      btn.classList.toggle('translate-y-3', !show);
+      btn.classList.toggle('pointer-events-none', !show);
+      btn.classList.toggle('opacity-100', show);
+      btn.classList.toggle('translate-y-0', show);
+    }
+
+    function onScroll() {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(update);
+    }
+
+    const onClick = () => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    btn.addEventListener('click', onClick);
+    update();
+
+    cleanupBtt = () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      btn.removeEventListener('click', onClick);
+    };
+  }
+
+  document.addEventListener('astro:page-load', initBackToTop);
+  document.addEventListener('astro:before-swap', () => {
+    if (cleanupBtt) {
+      cleanupBtt();
+      cleanupBtt = null;
+    }
+  });
+</script>

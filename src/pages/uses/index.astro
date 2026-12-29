@@ -1,0 +1,52 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { usesGroups } from '@/data/uses';
+---
+
+<BaseLayout title="工具箱 Uses" description="我的主力开发设备、IDE、AI 工作流与博客技术栈清单。">
+  <div class="mx-auto max-w-5xl space-y-10">
+    <header class="space-y-3">
+      <div class="font-mono text-xs text-[var(--accent)]">USES · 装备与工具箱</div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">工具箱与工作流</h1>
+      <p class="max-w-2xl text-sm text-[var(--fg-muted)] sm:text-base">
+        日常编码、写作、部署与实验时高频使用的软硬件与服务清单。
+      </p>
+    </header>
+
+    <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
+      {usesGroups.map((group) => (
+        <section class="tech-card rounded-3xl p-6 sm:p-7">
+          <div class="mb-5 flex items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+            <h2 class="text-lg font-bold text-[var(--fg)]">{group.title}</h2>
+            <span class="rounded border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] text-[var(--accent)]">
+              {group.badge}
+            </span>
+          </div>
+
+          <ul class="space-y-4">
+            {group.items.map((item) => (
+              <li class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  {item.href ? (
+                    <a
+                      href={item.href}
+                      target={item.href.startsWith('http') ? '_blank' : undefined}
+                      rel={item.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+                      class="font-semibold text-[var(--fg)] transition-colors hover:text-[var(--accent)]"
+                    >
+                      {item.name} ↗
+                    </a>
+                  ) : (
+                    <span class="font-semibold text-[var(--fg)]">{item.name}</span>
+                  )}
+                  <span class="shrink-0 font-mono text-[10px] text-[var(--fg-muted)]">{item.category}</span>
+                </div>
+                <p class="text-xs leading-relaxed text-[var(--fg-muted)]">{item.note}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  </div>
+</BaseLayout>

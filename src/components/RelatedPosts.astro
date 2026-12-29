@@ -1,0 +1,40 @@
+---
+import { formatZhDate, type BlogPost } from '@/lib/posts';
+
+interface Props {
+  posts: BlogPost[];
+}
+
+const { posts } = Astro.props;
+---
+
+{posts.length > 0 && (
+  <section class="mt-10 space-y-4" aria-labelledby="related-heading">
+    <div class="flex items-center gap-2">
+      <span class="h-2 w-2 rounded-full bg-indigo-400" aria-hidden="true"></span>
+      <h2 id="related-heading" class="text-base font-bold tracking-tight text-[var(--fg)]">
+        相关推荐
+      </h2>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {posts.map((item) => (
+        <a
+          href={`/posts/${item.id}/`}
+          class="tech-card group flex h-full flex-col justify-between gap-3 rounded-2xl p-4"
+        >
+          <div class="space-y-1.5">
+            <div class="font-mono text-[10px] text-[var(--accent)]">{item.data.category}</div>
+            <h3 class="line-clamp-2 text-sm font-semibold leading-snug text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+              {item.data.title}
+            </h3>
+          </div>
+          <div class="flex items-center justify-between font-mono text-[10px] text-[var(--fg-muted)]">
+            <time datetime={item.data.pubDate.toISOString()}>{formatZhDate(item.data.pubDate)}</time>
+            <span class="transition-transform group-hover:translate-x-0.5 group-hover:text-[var(--accent)]">→</span>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+)}

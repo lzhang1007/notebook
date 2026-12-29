@@ -5,11 +5,14 @@ import ReadingProgress from '@/components/ReadingProgress.astro';
 import TableOfContents from '@/components/TableOfContents.astro';
 import SeriesCard from '@/components/SeriesCard.astro';
 import TldrCard from '@/components/TldrCard.astro';
+import ArticleAiActions from '@/components/ArticleAiActions.astro';
+import RelatedPosts from '@/components/RelatedPosts.astro';
 import PostStats from '@/components/PostStats.astro';
 import Giscus from '@/components/Giscus.astro';
 import {
   formatZhDateLong,
   getOgImagePath,
+  getRelatedPosts,
   getSeriesForPost,
   getTagSlug,
   type BlogPost,
@@ -27,6 +30,7 @@ const { post, headings, prevPost = null, nextPost = null } = Astro.props;
 const reading = estimateReadingTime(post.body ?? '');
 const ogImage = getOgImagePath(post.id);
 const seriesGroup = await getSeriesForPost(post);
+const relatedPosts = await getRelatedPosts(post, 3);
 ---
 
 <BaseLayout
@@ -95,6 +99,11 @@ const seriesGroup = await getSeriesForPost(post);
 
         <PostStats slug={post.id} variant="inline" />
       </div>
+
+      <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border)]/70 pt-4">
+        <span class="font-mono text-[11px] text-[var(--fg-muted)]">AI 阅读与原文导出</span>
+        <ArticleAiActions slug={post.id} title={post.data.title} />
+      </div>
     </header>
 
     <!-- Main Body + Sticky TOC -->
@@ -132,6 +141,9 @@ const seriesGroup = await getSeriesForPost(post);
         <div class="mt-10">
           <PostStats slug={post.id} variant="card" />
         </div>
+
+        <!-- Related Posts -->
+        <RelatedPosts posts={relatedPosts} />
 
         <!-- Prev / Next Navigation -->
         {(prevPost || nextPost) && (

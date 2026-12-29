@@ -1,0 +1,108 @@
+---
+import { siteConfig } from '@/config/site';
+
+interface Props {
+  slug: string;
+  title: string;
+}
+
+const { slug, title } = Astro.props;
+const mdPath = `/posts/${slug}.md`;
+const fullUrl = new URL(`/posts/${slug}/`, Astro.site ?? siteConfig.url).toString();
+const prompt = `请阅读这篇技术文章并帮我总结核心要点、关键取舍与可落地实践：\n${title}\n${fullUrl}`;
+const encodedPrompt = encodeURIComponent(prompt);
+const chatgptUrl = `https://chatgpt.com/?q=${encodedPrompt}`;
+const claudeUrl = `https://claude.ai/new?q=${encodedPrompt}`;
+---
+
+<div class="flex flex-wrap items-center gap-2 font-mono text-xs" data-ai-actions>
+  <button
+    type="button"
+    data-copy-md={mdPath}
+    class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
+  >
+    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="9" y="9" width="13" height="13" rx="2" />
+      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+    </svg>
+    <span data-copy-md-label>复制 Markdown</span>
+  </button>
+
+  <a
+    href={mdPath}
+    target="_blank"
+    rel="noopener noreferrer"
+    class="inline-flex items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
+  >
+    <span>原文 .md</span>
+    <span aria-hidden="true">↗</span>
+  </a>
+
+  <details class="relative" data-ai-menu>
+    <summary class="inline-flex cursor-pointer list-none items-center gap-1 rounded-lg border border-indigo-400/35 bg-indigo-500/12 px-2.5 py-1 text-indigo-400 transition-colors hover:bg-indigo-500/20">
+      <span>问 AI</span>
+      <span aria-hidden="true">▾</span>
+    </summary>
+    <div class="absolute right-0 z-20 mt-2 w-44 rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] p-1.5 shadow-xl">
+      <a
+        href={chatgptUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-between rounded-lg px-3 py-2 text-xs text-[var(--fg-secondary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--fg)]"
+      >
+        <span>在 ChatGPT 中提问</span>
+        <span>↗</span>
+      </a>
+      <a
+        href={claudeUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="flex items-center justify-between rounded-lg px-3 py-2 text-xs text-[var(--fg-secondary)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--fg)]"
+      >
+        <span>在 Claude 中提问</span>
+        <span>↗</span>
+      </a>
+    </div>
+  </details>
+</div>
+
+<script>
+  function initArticleAiActions() {
+    document.querySelectorAll<HTMLButtonElement>('[data-copy-md]').forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', async () => {
+        const path = btn.dataset.copyMd;
+        const label = btn.querySelector<HTMLElement>('[data-copy-md-label]');
+        if (!path) return;
+        try {
+          const res = await fetch(path);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const markdown = await res.text();
+          await navigator.clipboard.writeText(markdown);
+          if (label) label.textContent = '✓ 已复制';
+          window.setTimeout(() => {
+            if (label) label.textContent = '复制 Markdown';
+          }, 1800);
+        } catch {
+          if (label) label.textContent = '复制失败';
+          window.setTimeout(() => {
+            if (label) label.textContent = '复制 Markdown';
+          }, 1800);
+        }
+      });
+    });
+
+    document.querySelectorAll<HTMLDetailsElement>('[data-ai-menu]').forEach((menu) => {
+      if (menu.dataset.bound === '1') return;
+      menu.dataset.bound = '1';
+      document.addEventListener('click', (e) => {
+        if (menu.open && !menu.contains(e.target as Node)) {
+          menu.open = false;
+        }
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initArticleAiActions);
+</script>

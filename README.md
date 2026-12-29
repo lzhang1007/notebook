@@ -17,7 +17,7 @@
   - **GitHub 实时动态与近 26 周贡献热力图**（`/api/github`，KV 边缘缓存 1 小时）
   - **Giscus** 评论系统（绑定 `lzhang1007/notebook` GitHub Discussions）
   - 构建期自动生成 1200×630 中文字体 **OG 封面图**（Satori + Resvg）
-- **站点完整度**：首页、文章列表（分类筛选）、专栏、标签、归档时间轴、项目实验室、关于（含头像）、RSS、Sitemap、404。
+- **站点完整度**：首页、文章列表（分类筛选）、专栏、标签、归档时间轴、项目实验室、知识图谱（`/graph`）、Web 终端（`/terminal`）、近况（`/now`）、工具箱（`/uses`）、友链（`/links`）、关于（含头像）、RSS、Sitemap、JSON-LD、`robots.txt`、`llms.txt` / `llms-full.txt`、安全响应头与 404。
 
 ## 本地开发命令
 

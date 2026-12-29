@@ -1,0 +1,37 @@
+---
+---
+
+<script>
+  function attachHeadingAnchors() {
+    const headings = document.querySelectorAll<HTMLElement>('.prose-tech h2[id], .prose-tech h3[id]');
+    headings.forEach((heading) => {
+      if (heading.querySelector('[data-heading-anchor]')) return;
+      const id = heading.id;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.headingAnchor = id;
+      btn.setAttribute('aria-label', '复制本节锚点链接');
+      btn.title = '复制本节链接';
+      btn.className = 'heading-anchor-btn';
+      btn.textContent = '#';
+      btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        const url = `${window.location.origin}${window.location.pathname}#${encodeURIComponent(id)}`;
+        try {
+          await navigator.clipboard.writeText(url);
+          btn.textContent = '✓';
+          btn.dataset.copied = 'true';
+          window.setTimeout(() => {
+            btn.textContent = '#';
+            btn.dataset.copied = 'false';
+          }, 1400);
+        } catch {
+          window.location.hash = id;
+        }
+      });
+      heading.appendChild(btn);
+    });
+  }
+
+  document.addEventListener('astro:page-load', attachHeadingAnchors);
+</script>

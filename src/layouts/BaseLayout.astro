@@ -7,6 +7,8 @@ import CommandPalette from '@/components/CommandPalette.astro';
 import MermaidInit from '@/components/MermaidInit.astro';
 import SpotlightInit from '@/components/SpotlightInit.astro';
 import ImageLightbox from '@/components/ImageLightbox.astro';
+import BackToTop from '@/components/BackToTop.astro';
+import HeadingAnchors from '@/components/HeadingAnchors.astro';
 import '@/styles/global.css';
 
 interface Props {
@@ -35,6 +37,49 @@ const ogImageUrl = new URL(ogImage, Astro.site ?? siteConfig.url).toString();
 const cfBeaconToken =
   (import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN as string | undefined)?.trim() ||
   siteConfig.analytics.cloudflareBeaconToken;
+const siteOrigin = (Astro.site ?? new URL(siteConfig.url)).toString().replace(/\/$/, '');
+const jsonLd =
+  type === 'article'
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: title || siteConfig.title,
+        description,
+        image: ogImageUrl,
+        url: canonicalUrl,
+        mainEntityOfPage: canonicalUrl,
+        inLanguage: siteConfig.lang,
+        author: {
+          '@type': 'Person',
+          name: siteConfig.author,
+          url: siteConfig.social.github,
+        },
+        publisher: {
+          '@type': 'Person',
+          name: siteConfig.author,
+          url: `${siteOrigin}/`,
+        },
+        ...(publishedTime ? { datePublished: publishedTime.toISOString() } : {}),
+        ...(updatedTime
+          ? { dateModified: updatedTime.toISOString() }
+          : publishedTime
+            ? { dateModified: publishedTime.toISOString() }
+            : {}),
+        ...(tags.length > 0 ? { keywords: tags.join(', ') } : {}),
+      }
+    : {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: siteConfig.title,
+        url: `${siteOrigin}/`,
+        description: siteConfig.description,
+        inLanguage: siteConfig.lang,
+        author: {
+          '@type': 'Person',
+          name: siteConfig.author,
+          url: siteConfig.social.github,
+        },
+      };
 ---
 
 <!doctype html>
@@ -111,6 +156,7 @@ const cfBeaconToken =
     <meta name="twitter:image" content={ogImageUrl} />
 
     <ClientRouter />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
     {cfBeaconToken && (
       <script
         is:inline
@@ -132,6 +178,8 @@ const cfBeaconToken =
     <Footer />
     <CommandPalette />
     <ImageLightbox />
+    <BackToTop />
+    <HeadingAnchors />
     <SpotlightInit />
     <MermaidInit />
   </body>

@@ -8,6 +8,18 @@ function isActive(href: string, match: 'exact' | 'prefix' = 'prefix'): boolean {
   if (match === 'exact') return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+const exploreLinks = [
+  { label: '知识图谱', desc: '星轨关联可视化', href: '/graph/' },
+  { label: 'Web 终端', desc: '交互命令行逛博客', href: '/terminal/' },
+  { label: '近况 Now', desc: '当下在折腾什么', href: '/now/' },
+  { label: '工具箱 Uses', desc: '主力设备与工作流', href: '/uses/' },
+  { label: '友链 Links', desc: '常用站点与朋友', href: '/links/' },
+  { label: 'llms.txt', desc: 'AI 友好索引入口', href: '/llms.txt' },
+];
+const exploreActive = ['/graph', '/terminal', '/now', '/uses', '/links'].some((p) =>
+  isActive(p, 'prefix')
+);
 ---
 
 <header class="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/78 backdrop-blur-xl">
@@ -43,6 +55,31 @@ function isActive(href: string, match: 'exact' | 'prefix' = 'prefix'): boolean {
           </a>
         );
       })}
+
+      <details class="relative" id="explore-dropdown">
+        <summary
+          class:list={[
+            'inline-flex cursor-pointer list-none items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-all',
+            exploreActive
+              ? 'bg-[var(--accent-soft)] text-[var(--accent)]'
+              : 'text-[var(--fg-muted)] hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]',
+          ]}
+        >
+          <span>探索</span>
+          <span class="text-xs opacity-70" aria-hidden="true">▾</span>
+        </summary>
+        <div class="absolute right-0 z-50 mt-2 w-56 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)]/95 p-2 shadow-2xl backdrop-blur-xl">
+          {exploreLinks.map((item) => (
+            <a
+              href={item.href}
+              class="flex flex-col gap-0.5 rounded-xl px-3 py-2 transition-colors hover:bg-[var(--accent-soft)]"
+            >
+              <span class="text-sm font-medium text-[var(--fg)]">{item.label}</span>
+              <span class="text-[11px] text-[var(--fg-muted)]">{item.desc}</span>
+            </a>
+          ))}
+        </div>
+      </details>
     </nav>
 
     <!-- Actions -->
@@ -104,6 +141,19 @@ function isActive(href: string, match: 'exact' | 'prefix' = 'prefix'): boolean {
           </a>
         );
       })}
+      <div class="my-1 border-t border-[var(--border)] pt-2">
+        <div class="px-3 pb-1 font-mono text-[10px] uppercase tracking-wider text-[var(--fg-muted)]">探索</div>
+        <div class="grid grid-cols-2 gap-1">
+          {exploreLinks.map((item) => (
+            <a
+              href={item.href}
+              class="rounded-lg px-3 py-2 text-xs font-medium text-[var(--fg-secondary)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--accent)]"
+            >
+              {item.label}
+            </a>
+          ))}
+        </div>
+      </div>
     </div>
   </nav>
 </header>
@@ -122,5 +172,19 @@ function isActive(href: string, match: 'exact' | 'prefix' = 'prefix'): boolean {
     });
   }
 
-  document.addEventListener('astro:page-load', initMobileMenu);
+  function initExploreDropdown() {
+    const dropdown = document.getElementById('explore-dropdown') as HTMLDetailsElement | null;
+    if (!dropdown || dropdown.dataset.bound === '1') return;
+    dropdown.dataset.bound = '1';
+    document.addEventListener('click', (e) => {
+      if (dropdown.open && !dropdown.contains(e.target as Node)) {
+        dropdown.open = false;
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    initMobileMenu();
+    initExploreDropdown();
+  });
 </script>

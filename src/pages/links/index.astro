@@ -1,0 +1,98 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { friendLinks, mySiteLinkCard } from '@/data/links';
+import { siteConfig } from '@/config/site';
+
+const copyJson = JSON.stringify(mySiteLinkCard, null, 2);
+---
+
+<BaseLayout title="友链" description="常读的技术站点、官方文档与朋友的博客。">
+  <div class="mx-auto max-w-5xl space-y-10">
+    <header class="space-y-3">
+      <div class="font-mono text-xs text-[var(--accent)]">LINKS · 友链与常用站点</div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">友情链接</h1>
+      <p class="max-w-2xl text-sm text-[var(--fg-muted)] sm:text-base">
+        收录优质技术文档与长期写作的朋友站点。欢迎通过 GitHub Discussions 交换友链。
+      </p>
+    </header>
+
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+      {friendLinks.map((link) => (
+        <a
+          href={link.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tech-card group flex flex-col justify-between gap-3 rounded-2xl p-6"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="space-y-1.5">
+              <h2 class="text-lg font-bold text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">
+                {link.name}
+              </h2>
+              <p class="text-xs leading-relaxed text-[var(--fg-muted)]">{link.description}</p>
+            </div>
+            <span class="shrink-0 rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[10px] text-[var(--accent)]">
+              {link.tag}
+            </span>
+          </div>
+          <div class="flex items-center justify-between font-mono text-[11px] text-[var(--fg-muted)]">
+            <span class="truncate">{link.url.replace(/^https?:\/\//, '')}</span>
+            <span class="shrink-0 transition-transform group-hover:translate-x-1 group-hover:text-[var(--accent)]">↗</span>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <section class="tech-card rounded-3xl p-6 sm:p-8">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1">
+          <h2 class="text-lg font-bold text-[var(--fg)]">交换友链 · 本站信息</h2>
+          <p class="text-xs text-[var(--fg-muted)]">
+            复制下方信息，前往{' '}
+            <a
+              href={`${siteConfig.social.github}/notebook/discussions`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-[var(--accent)] underline underline-offset-4"
+            >
+              GitHub Discussions
+            </a>{' '}
+            留言即可。
+          </p>
+        </div>
+        <button
+          type="button"
+          id="copy-site-link-json"
+          data-copy-text={copyJson}
+          class="rounded-xl border border-[var(--accent)]/45 bg-[var(--accent-soft)] px-4 py-2 font-mono text-xs font-medium text-[var(--accent)] transition-colors hover:bg-cyan-500/20"
+        >
+          复制 JSON 信息
+        </button>
+      </div>
+      <pre class="mt-4 overflow-x-auto rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4 font-mono text-xs text-[var(--fg-secondary)]">{copyJson}</pre>
+    </section>
+  </div>
+</BaseLayout>
+
+<script>
+  function initCopyLinkInfo() {
+    const btn = document.getElementById('copy-site-link-json') as HTMLButtonElement | null;
+    if (!btn || btn.dataset.bound === '1') return;
+    btn.dataset.bound = '1';
+    btn.addEventListener('click', async () => {
+      const text = btn.dataset.copyText || '';
+      try {
+        await navigator.clipboard.writeText(text);
+        const orig = btn.textContent;
+        btn.textContent = '✓ 已复制';
+        window.setTimeout(() => {
+          btn.textContent = orig;
+        }, 1800);
+      } catch {
+        // ignore clipboard error
+      }
+    });
+  }
+
+  document.addEventListener('astro:page-load', initCopyLinkInfo);
+</script>

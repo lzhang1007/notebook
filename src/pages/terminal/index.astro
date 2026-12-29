@@ -1,0 +1,454 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { siteConfig } from '@/config/site';
+import { projects } from '@/data/projects';
+import { nowData } from '@/data/now';
+import { formatZhDate, getAllSeries, getAllTags, getPublishedPosts } from '@/lib/posts';
+
+const [posts, tags, seriesList] = await Promise.all([
+  getPublishedPosts(),
+  getAllTags(),
+  getAllSeries(),
+]);
+
+const terminalData = {
+  site: {
+    title: siteConfig.title,
+    url: siteConfig.url,
+    author: siteConfig.author,
+    role: siteConfig.role,
+    description: siteConfig.description,
+    github: siteConfig.social.github,
+    handle: siteConfig.handle,
+  },
+  posts: posts.map((p) => ({
+    id: p.id,
+    title: p.data.title,
+    description: p.data.description,
+    category: p.data.category,
+    tags: p.data.tags,
+    date: formatZhDate(p.data.pubDate),
+    url: `/posts/${p.id}/`,
+  })),
+  tags: tags.map((t) => ({ tag: t.tag, count: t.count })),
+  series: seriesList.map((s) => ({ name: s.name, count: s.posts.length })),
+  projects: projects.map((p) => ({
+    name: p.name,
+    tagline: p.tagline,
+    status: p.status,
+    url: p.href,
+  })),
+  now: nowData,
+};
+
+const quickCmds = ['help', 'neofetch', 'ls posts', 'ls series', 'ls projects', 'cat now', 'theme', 'matrix'];
+---
+
+<BaseLayout title="Web 终端" description="用交互式命令行探索 Lzzz的后花园。">
+  <header class="mb-6 space-y-2">
+    <div class="font-mono text-xs text-[var(--accent)]">TERMINAL · 交互控制台</div>
+    <h1 class="text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">Web 终端</h1>
+    <p class="text-sm text-[var(--fg-muted)]">
+      支持 <code class="rounded bg-[var(--bg-code)] px-1.5 py-0.5 font-mono text-xs text-[var(--accent)]">Tab</code> 自动补全、<code class="rounded bg-[var(--bg-code)] px-1.5 py-0.5 font-mono text-xs text-[var(--accent)]">↑↓</code> 历史记录，点击下方快捷指令也可直接执行。
+    </p>
+  </header>
+
+  <div class="mb-4 flex flex-wrap gap-2">
+    {quickCmds.map((cmd) => (
+      <button
+        type="button"
+        data-quick-cmd={cmd}
+        class="rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-2.5 py-1 font-mono text-xs text-[var(--fg-secondary)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
+      >
+        $ {cmd}
+      </button>
+    ))}
+  </div>
+
+  <section
+    id="web-terminal"
+    class="overflow-hidden rounded-3xl border border-white/12 bg-[#070a12] text-slate-200 shadow-2xl"
+  >
+    <!-- Window Chrome -->
+    <div class="flex items-center justify-between border-b border-white/10 bg-white/[0.03] px-4 py-3">
+      <div class="flex items-center gap-1.5" aria-hidden="true">
+        <span class="h-3 w-3 rounded-full bg-rose-500/80"></span>
+        <span class="h-3 w-3 rounded-full bg-amber-400/80"></span>
+        <span class="h-3 w-3 rounded-full bg-emerald-400/80"></span>
+      </div>
+      <span class="font-mono text-xs text-slate-400">{siteConfig.handle} — zsh</span>
+      <button
+        type="button"
+        id="term-clear-btn"
+        class="font-mono text-[11px] text-slate-400 transition-colors hover:text-cyan-400"
+      >
+        clear
+      </button>
+    </div>
+
+    <!-- Output Area -->
+    <div
+      id="term-output"
+      class="max-h-[540px] min-h-[380px] space-y-2 overflow-y-auto p-5 font-mono text-xs leading-relaxed sm:text-[13px]"
+    ></div>
+
+    <!-- Input Line -->
+    <form id="term-form" class="flex items-center gap-2 border-t border-white/10 bg-white/[0.02] px-5 py-3.5 font-mono text-xs sm:text-[13px]">
+      <label for="term-input" class="shrink-0 select-none text-emerald-400">
+        {siteConfig.handle}<span class="text-slate-400">:</span><span class="text-cyan-400">~</span><span class="text-slate-400">$</span>
+      </label>
+      <input
+        id="term-input"
+        type="text"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="输入 help 查看所有可用命令..."
+        class="w-full bg-transparent text-slate-100 placeholder:text-slate-500 focus:outline-none"
+      />
+    </form>
+  </section>
+
+  <script is:inline type="application/json" id="terminal-data" set:html={JSON.stringify(terminalData)}></script>
+</BaseLayout>
+
+<script>
+  interface TermPost {
+    id: string;
+    title: string;
+    description: string;
+    category: string;
+    tags: string[];
+    date: string;
+    url: string;
+  }
+
+  interface TermData {
+    site: {
+      title: string;
+      url: string;
+      author: string;
+      role: string;
+      description: string;
+      github: string;
+      handle: string;
+    };
+    posts: TermPost[];
+    tags: Array<{ tag: string; count: number }>;
+    series: Array<{ name: string; count: number }>;
+    projects: Array<{ name: string; tagline: string; status: string; url: string }>;
+    now: {
+      updatedAt: string;
+      location: string;
+      status: string;
+      sections: Array<{ title: string; items: string[] }>;
+    };
+  }
+
+  function escapeHtml(s: string): string {
+    return s
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function initWebTerminal() {
+    const output = document.getElementById('term-output');
+    const form = document.getElementById('term-form') as HTMLFormElement | null;
+    const input = document.getElementById('term-input') as HTMLInputElement | null;
+    const dataEl = document.getElementById('terminal-data');
+    const clearBtn = document.getElementById('term-clear-btn');
+    if (!output || !form || !input || !dataEl || form.dataset.bound === '1') return;
+    form.dataset.bound = '1';
+
+    const data = JSON.parse(dataEl.textContent || '{}') as TermData;
+    const history: string[] = [];
+    let histIdx = 0;
+
+    const commands = ['help', 'neofetch', 'whoami', 'ls', 'cat', 'open', 'search', 'theme', 'matrix', 'history', 'date', 'clear'];
+
+    function appendHtml(html: string) {
+      const div = document.createElement('div');
+      div.innerHTML = html;
+      output!.appendChild(div);
+      output!.scrollTop = output!.scrollHeight;
+    }
+
+    function printEcho(cmd: string) {
+      appendHtml(
+        `<div class="text-slate-400"><span class="text-emerald-400">${escapeHtml(data.site.handle)}</span>:<span class="text-cyan-400">~</span>$ <span class="text-slate-100">${escapeHtml(cmd)}</span></div>`
+      );
+    }
+
+    function runCommand(raw: string) {
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+      history.push(trimmed);
+      histIdx = history.length;
+      printEcho(trimmed);
+
+      const [name, ...rest] = trimmed.split(/\s+/);
+      const arg = rest.join(' ').trim();
+      const lowerName = name.toLowerCase();
+
+      switch (lowerName) {
+        case 'clear': {
+          output!.innerHTML = '';
+          break;
+        }
+        case 'help': {
+          appendHtml(`
+            <div class="grid grid-cols-1 gap-1 pl-2 text-slate-300 sm:grid-cols-2">
+              <div><span class="text-cyan-400">neofetch</span> — 展示站点系统信息</div>
+              <div><span class="text-cyan-400">whoami</span> — 作者简介与链接</div>
+              <div><span class="text-cyan-400">ls [posts|tags|series|projects]</span> — 列出内容</div>
+              <div><span class="text-cyan-400">cat &lt;about|now|slug&gt;</span> — 读取摘要或文章信息</div>
+              <div><span class="text-cyan-400">open &lt;页面|slug&gt;</span> — 跳转到指定页面</div>
+              <div><span class="text-cyan-400">search &lt;关键词&gt;</span> — 检索站内文章</div>
+              <div><span class="text-cyan-400">theme [dark|light]</span> — 切换明暗主题</div>
+              <div><span class="text-cyan-400">matrix</span> — 数字雨彩蛋</div>
+              <div><span class="text-cyan-400">history / date / clear</span> — 实用指令</div>
+            </div>
+          `);
+          break;
+        }
+        case 'neofetch': {
+          appendHtml(`
+            <pre class="whitespace-pre-wrap text-cyan-400">   __               _
+  / /  ___ ____ ___| |__   ___   __ _
+ / /  |_  /|_  /|_  / _ \\ / _ \\ / _\` |
+/ /___ / /  / /  / /| |_) | (_) | (_| |
+\\____//___|/___|/___|____/ \\___/ \\__, |
+                                  |___/</pre>
+            <div class="pl-2 text-slate-300 space-y-0.5">
+              <div><span class="text-indigo-400">Site:</span> ${escapeHtml(data.site.title)} (${escapeHtml(data.site.url)})</div>
+              <div><span class="text-indigo-400">Framework:</span> Astro 7 + Tailwind CSS v4</div>
+              <div><span class="text-indigo-400">Runtime:</span> Cloudflare Workers + KV</div>
+              <div><span class="text-indigo-400">Content:</span> ${data.posts.length} posts · ${data.series.length} series · ${data.tags.length} tags · ${data.projects.length} projects</div>
+              <div><span class="text-indigo-400">Search:</span> Pagefind (zh-CN) &amp; llms.txt ready</div>
+            </div>
+          `);
+          break;
+        }
+        case 'whoami': {
+          appendHtml(`
+            <div class="pl-2 text-slate-300 space-y-1">
+              <div><span class="text-emerald-400">${escapeHtml(data.site.author)}</span> — ${escapeHtml(data.site.role)}</div>
+              <div class="text-slate-400">${escapeHtml(data.site.description)}</div>
+              <div>GitHub: <a class="text-cyan-400 underline underline-offset-2" href="${escapeHtml(data.site.github)}" target="_blank" rel="noopener noreferrer">${escapeHtml(data.site.github)}</a></div>
+            </div>
+          `);
+          break;
+        }
+        case 'ls': {
+          const target = arg.toLowerCase() || 'posts';
+          if (target === 'posts') {
+            appendHtml(
+              data.posts
+                .map(
+                  (p) =>
+                    `<div class="pl-2"><span class="text-slate-500">${escapeHtml(p.date)}</span> <a class="text-cyan-400 hover:underline" href="${escapeHtml(p.url)}">${escapeHtml(p.id)}</a> <span class="text-slate-300">— ${escapeHtml(p.title)}</span></div>`
+                )
+                .join('')
+            );
+          } else if (target === 'tags') {
+            appendHtml(
+              `<div class="flex flex-wrap gap-2 pl-2">${data.tags
+                .map((t) => `<span class="text-indigo-300">#${escapeHtml(t.tag)}(${t.count})</span>`)
+                .join('')}</div>`
+            );
+          } else if (target === 'series') {
+            appendHtml(
+              data.series
+                .map((s) => `<div class="pl-2"><span class="text-emerald-400">${escapeHtml(s.name)}</span> <span class="text-slate-400">(${s.count} 篇)</span></div>`)
+                .join('') || '<div class="pl-2 text-slate-400">暂无专栏</div>'
+            );
+          } else if (target === 'projects') {
+            appendHtml(
+              data.projects
+                .map((p) => `<div class="pl-2"><span class="text-cyan-400">${escapeHtml(p.name)}</span> <span class="text-slate-500">[${escapeHtml(p.status)}]</span> <span class="text-slate-300">— ${escapeHtml(p.tagline)}</span></div>`)
+                .join('')
+            );
+          } else {
+            appendHtml(`<div class="pl-2 text-amber-300">未知目录：${escapeHtml(target)}。可选：posts / tags / series / projects</div>`);
+          }
+          break;
+        }
+        case 'cat': {
+          if (!arg) {
+            appendHtml('<div class="pl-2 text-amber-300">用法：cat &lt;about|now|文章slug&gt;</div>');
+            break;
+          }
+          if (arg === 'about') {
+            appendHtml(`<div class="pl-2 text-slate-300">${escapeHtml(data.site.description)}</div>`);
+            break;
+          }
+          if (arg === 'now') {
+            appendHtml(
+              `<div class="pl-2 space-y-1 text-slate-300"><div class="text-emerald-400">更新于 ${escapeHtml(data.now.updatedAt)} · ${escapeHtml(data.now.location)} · ${escapeHtml(data.now.status)}</div>${data.now.sections
+                .map((s) => `<div><span class="text-cyan-400">[${escapeHtml(s.title)}]</span> ${escapeHtml(s.items[0] || '')}</div>`)
+                .join('')}</div>`
+            );
+            break;
+          }
+          const post = data.posts.find((p) => p.id === arg || p.title.includes(arg));
+          if (!post) {
+            appendHtml(`<div class="pl-2 text-rose-400">cat: ${escapeHtml(arg)}: 未找到对应文件</div>`);
+            break;
+          }
+          appendHtml(`
+            <div class="pl-2 space-y-1 rounded-lg border border-white/10 bg-white/[0.03] p-3 text-slate-300">
+              <div class="font-semibold text-cyan-400">${escapeHtml(post.title)}</div>
+              <div class="text-xs text-slate-400">${escapeHtml(post.date)} · ${escapeHtml(post.category)} · ${post.tags.map((t) => `#${escapeHtml(t)}`).join(' ')}</div>
+              <div>${escapeHtml(post.description)}</div>
+              <div><a class="text-emerald-400 underline underline-offset-2" href="${escapeHtml(post.url)}">→ 打开全文</a></div>
+            </div>
+          `);
+          break;
+        }
+        case 'open': {
+          const map: Record<string, string> = {
+            home: '/',
+            posts: '/posts/',
+            series: '/series/',
+            archives: '/archives/',
+            projects: '/projects/',
+            tags: '/tags/',
+            about: '/about/',
+            graph: '/graph/',
+            now: '/now/',
+            uses: '/uses/',
+            links: '/links/',
+            'llms.txt': '/llms.txt',
+          };
+          const dest = map[arg.toLowerCase()] || data.posts.find((p) => p.id === arg)?.url;
+          if (!dest) {
+            appendHtml(`<div class="pl-2 text-amber-300">未找到目标 "${escapeHtml(arg)}"。试试：open graph / open now / open &lt;slug&gt;</div>`);
+            break;
+          }
+          appendHtml(`<div class="pl-2 text-emerald-400">正在跳转至 ${escapeHtml(dest)} ...</div>`);
+          window.setTimeout(() => {
+            window.location.href = dest;
+          }, 260);
+          break;
+        }
+        case 'search': {
+          if (!arg) {
+            appendHtml('<div class="pl-2 text-amber-300">用法：search &lt;关键词&gt;</div>');
+            break;
+          }
+          const q = arg.toLowerCase();
+          const hits = data.posts.filter(
+            (p) =>
+              p.title.toLowerCase().includes(q) ||
+              p.description.toLowerCase().includes(q) ||
+              p.tags.some((t) => t.toLowerCase().includes(q)) ||
+              p.category.toLowerCase().includes(q)
+          );
+          if (hits.length === 0) {
+            appendHtml(`<div class="pl-2 text-slate-400">未匹配到包含 “${escapeHtml(arg)}” 的文章（可按 ⌘K 使用 Pagefind 全文检索）。</div>`);
+          } else {
+            appendHtml(
+              hits
+                .map((p) => `<div class="pl-2"><a class="text-cyan-400 hover:underline" href="${escapeHtml(p.url)}">${escapeHtml(p.title)}</a> <span class="text-slate-500">(${escapeHtml(p.date)})</span></div>`)
+                .join('')
+            );
+          }
+          break;
+        }
+        case 'theme': {
+          const isDark = document.documentElement.classList.contains('dark');
+          const next = arg === 'dark' || arg === 'light' ? arg : isDark ? 'light' : 'dark';
+          document.documentElement.classList.toggle('dark', next === 'dark');
+          const meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', next);
+          try {
+            localStorage.setItem('theme', next);
+          } catch {
+            // ignore
+          }
+          window.dispatchEvent(new CustomEvent('theme-change', { detail: { theme: next } }));
+          appendHtml(`<div class="pl-2 text-emerald-400">主题已切换为：${next}</div>`);
+          break;
+        }
+        case 'matrix': {
+          const glyphs = '01LZZZEDGEASTROKV';
+          const lines: string[] = [];
+          for (let r = 0; r < 6; r++) {
+            let line = '';
+            for (let c = 0; c < 48; c++) {
+              line += Math.random() > 0.35 ? glyphs[Math.floor(Math.random() * glyphs.length)] : ' ';
+            }
+            lines.push(line);
+          }
+          appendHtml(`<pre class="text-emerald-400/90 leading-tight">${lines.join('\n')}</pre><div class="pl-2 text-slate-400">Wake up, Neo. Welcome to ${escapeHtml(data.site.title)}.</div>`);
+          break;
+        }
+        case 'history': {
+          appendHtml(
+            history.map((h, i) => `<div class="pl-2 text-slate-300"><span class="text-slate-500">${i + 1}</span>  ${escapeHtml(h)}</div>`).join('')
+          );
+          break;
+        }
+        case 'date': {
+          appendHtml(`<div class="pl-2 text-slate-300">${escapeHtml(new Date().toString())}</div>`);
+          break;
+        }
+        default: {
+          appendHtml(`<div class="pl-2 text-rose-400">zsh: command not found: ${escapeHtml(name)}（输入 <span class="text-cyan-400">help</span> 查看可用命令）</div>`);
+        }
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = input.value;
+      input.value = '';
+      runCommand(val);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp') {
+        if (history.length === 0) return;
+        e.preventDefault();
+        histIdx = Math.max(0, histIdx - 1);
+        input.value = history[histIdx] ?? '';
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        histIdx = Math.min(history.length, histIdx + 1);
+        input.value = history[histIdx] ?? '';
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const val = input.value.trim();
+        if (!val) return;
+        const candidates = [...commands, ...data.posts.map((p) => p.id)];
+        const parts = val.split(/\s+/);
+        const last = parts[parts.length - 1];
+        const hit = candidates.find((c) => c.startsWith(last));
+        if (hit) {
+          parts[parts.length - 1] = hit;
+          input.value = parts.join(' ');
+        }
+      }
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      output.innerHTML = '';
+      input.focus();
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-quick-cmd]').forEach((btn) => {
+      btn.onclick = () => {
+        const cmd = btn.dataset.quickCmd || '';
+        runCommand(cmd);
+        input.focus();
+      };
+    });
+
+    appendHtml(`<div class="text-cyan-400">Welcome to ${escapeHtml(data.site.title)} Interactive Shell.</div><div class="text-slate-400">输入 <span class="text-emerald-400">help</span> 查看命令列表，或试试 <span class="text-emerald-400">neofetch</span> / <span class="text-emerald-400">ls posts</span>。</div>`);
+    input.focus();
+  }
+
+  document.addEventListener('astro:page-load', initWebTerminal);
+</script>
