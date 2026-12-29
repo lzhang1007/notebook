@@ -10,6 +10,7 @@ function isActive(href: string, match: 'exact' | 'prefix' = 'prefix'): boolean {
 }
 
 const exploreLinks = [
+  { label: '随笔 Notes', desc: '碎碎念与灵感片段', href: '/notes/' },
   { label: '知识图谱', desc: '星轨关联可视化', href: '/graph/' },
   { label: 'Web 终端', desc: '交互命令行逛博客', href: '/terminal/' },
   { label: '近况 Now', desc: '当下在折腾什么', href: '/now/' },
@@ -17,7 +18,7 @@ const exploreLinks = [
   { label: '友链 Links', desc: '常用站点与朋友', href: '/links/' },
   { label: 'llms.txt', desc: 'AI 友好索引入口', href: '/llms.txt' },
 ];
-const exploreActive = ['/graph', '/terminal', '/now', '/uses', '/links'].some((p) =>
+const exploreActive = ['/notes', '/graph', '/terminal', '/now', '/uses', '/links'].some((p) =>
   isActive(p, 'prefix')
 );
 ---

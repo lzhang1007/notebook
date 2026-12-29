@@ -9,6 +9,7 @@ export async function GET(context: APIContext) {
     title: siteConfig.title,
     description: siteConfig.description,
     site: context.site ?? siteConfig.url,
+    stylesheet: '/rss.xsl',
     items: posts.map((post) => ({
       title: post.data.title,
       description: post.data.description,

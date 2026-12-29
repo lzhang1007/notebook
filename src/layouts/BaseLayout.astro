@@ -128,6 +128,9 @@ const jsonLd =
     <meta name="author" content={siteConfig.author} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#07080d" />
     <link rel="alternate" type="application/rss+xml" title={siteConfig.title} href={siteConfig.social.rss} />
 
     <!-- Open Graph -->
@@ -182,5 +185,13 @@ const jsonLd =
     <HeadingAnchors />
     <SpotlightInit />
     <MermaidInit />
+    <script is:inline>
+      if ('serviceWorker' in navigator && !window.__lzzzSwRegistered) {
+        window.__lzzzSwRegistered = true;
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        });
+      }
+    </script>
   </body>
 </html>

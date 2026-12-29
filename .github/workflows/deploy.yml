@@ -51,6 +51,9 @@ jobs:
       - name: Build (OG + Astro + Pagefind)
         run: pnpm run build
 
+      - name: Site quality gate (links, anchors, assets, PWA)
+        run: pnpm run verify
+
       - name: Verify Build Output (dry run)
         run: pnpm exec cf deploy --prebuilt --dry-run
 

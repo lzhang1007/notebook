@@ -20,4 +20,16 @@ const blog = defineCollection({
   }),
 });
 
-export const collections = { blog };
+const notes = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/notes' }),
+  schema: z.object({
+    date: z.coerce.date(),
+    tags: z.array(z.string()).default([]),
+    mood: z.string().optional(),
+    link: z.url().optional(),
+    linkLabel: z.string().optional(),
+    draft: z.boolean().default(false),
+  }),
+});
+
+export const collections = { blog, notes };

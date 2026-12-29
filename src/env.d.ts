@@ -2,4 +2,5 @@
 
 interface Window {
   __lzzzThemeBound?: boolean;
+  __lzzzSwRegistered?: boolean;
 }

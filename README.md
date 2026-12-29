@@ -17,16 +17,18 @@
   - **GitHub 实时动态与近 26 周贡献热力图**（`/api/github`，KV 边缘缓存 1 小时）
   - **Giscus** 评论系统（绑定 `lzhang1007/notebook` GitHub Discussions）
   - 构建期自动生成 1200×630 中文字体 **OG 封面图**（Satori + Resvg）
-- **站点完整度**：首页、文章列表（分类筛选）、专栏、标签、归档时间轴、项目实验室、知识图谱（`/graph`）、Web 终端（`/terminal`）、近况（`/now`）、工具箱（`/uses`）、友链（`/links`）、关于（含头像）、RSS、Sitemap、JSON-LD、`robots.txt`、`llms.txt` / `llms-full.txt`、安全响应头与 404。
+- **站点完整度**：首页、文章列表（分类筛选）、专栏、随笔（`/notes`）、标签、归档时间轴、项目实验室、知识图谱（`/graph`）、Web 终端（`/terminal`）、近况（`/now`）、工具箱（`/uses`）、友链（`/links`）、关于（含头像）、XSLT 美化 RSS、PWA 离线安装、Sitemap、JSON-LD、`robots.txt`、`llms.txt` / `llms-full.txt`、安全响应头与 404。
 
 ## 本地开发命令
 
 ```bash
 pnpm install        # 安装依赖
 pnpm new "文章标题"  # 一键创建带规范 Frontmatter 的新文章
+pnpm note "随笔内容" # 一键发布一条随笔 / 碎碎念
 pnpm run dev        # 启动本地开发服务器
 pnpm run check      # Astro / TypeScript 类型检查
 pnpm run build      # 生成 OG 图 + 构建站点 + 建立 Pagefind 搜索索引
+pnpm run verify     # 站内死链、锚点、关键资源与 PWA 质量门禁巡检
 pnpm run preview    # 本地预览构建产物
 pnpm run deploy     # 构建并通过 cf CLI 部署到 Cloudflare Workers
 ```

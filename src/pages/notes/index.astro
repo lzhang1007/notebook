@@ -1,0 +1,152 @@
+---
+import { render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatNoteDateTime, getNoteTags, getPublishedNotes } from '@/lib/notes';
+import { siteConfig } from '@/config/site';
+
+const [notes, noteTags] = await Promise.all([getPublishedNotes(), getNoteTags()]);
+const renderedNotes = await Promise.all(
+  notes.map(async (note) => {
+    const { Content } = await render(note);
+    return { note, Content };
+  })
+);
+---
+
+<BaseLayout title="随笔" description="碎片化的工程灵感、实用命令与技术观察。">
+  <div class="mx-auto max-w-3xl space-y-8">
+    <header class="space-y-3">
+      <div class="font-mono text-xs text-[var(--accent)]">NOTES · 随笔与碎碎念</div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">随笔动态</h1>
+      <p class="text-sm text-[var(--fg-muted)] sm:text-base">
+        不必每次都写成几千字长文，这里记录瞬时灵感、踩坑片段与日常观察。共
+        <span class="font-mono font-semibold text-[var(--fg)]"> {notes.length} </span>
+        条动态。
+      </p>
+      <div class="inline-flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-[11px] text-[var(--fg-muted)]">
+        <span class="text-[var(--accent)]">快捷发布：</span>
+        <code>pnpm note "今天又发现一个好用技巧" --tags 随笔</code>
+      </div>
+    </header>
+
+    {noteTags.length > 0 && (
+      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="按标签筛选随笔">
+        <button
+          type="button"
+          data-note-filter="all"
+          aria-selected="true"
+          class="rounded-xl border border-[var(--accent)]/50 bg-[var(--accent-soft)] px-3 py-1 font-mono text-xs font-medium text-[var(--accent)] transition-all"
+        >
+          全部 ({notes.length})
+        </button>
+        {noteTags.map(({ tag, count }) => (
+          <button
+            type="button"
+            data-note-filter={tag}
+            aria-selected="false"
+            class="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-1 font-mono text-xs text-[var(--fg-muted)] transition-all hover:border-[var(--accent)]/40 hover:text-[var(--fg)]"
+          >
+            #{tag} ({count})
+          </button>
+        ))}
+      </div>
+    )}
+
+    <div class="space-y-5">
+      {renderedNotes.map(({ note, Content }) => (
+        <article
+          class="tech-card rounded-2xl p-5 sm:p-6"
+          data-note-card
+          data-note-tags={note.data.tags.join(',')}
+        >
+          <div class="mb-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <img
+                src={siteConfig.avatar}
+                alt={siteConfig.author}
+                width="36"
+                height="36"
+                class="h-9 w-9 rounded-full border border-[var(--border-strong)] object-cover"
+              />
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-sm font-semibold text-[var(--fg)]">{siteConfig.author}</span>
+                  {note.data.mood && (
+                    <span class="text-sm" aria-label="状态">
+                      {note.data.mood}
+                    </span>
+                  )}
+                </div>
+                <time
+                  datetime={note.data.date.toISOString()}
+                  class="font-mono text-[11px] text-[var(--fg-muted)]"
+                >
+                  {formatNoteDateTime(note.data.date)}
+                </time>
+              </div>
+            </div>
+          </div>
+
+          <div class="prose-tech text-sm leading-relaxed sm:text-[0.95rem] [&>*+*]:mt-2.5">
+            <Content />
+          </div>
+
+          {note.data.link && (
+            <a
+              href={note.data.link}
+              target={note.data.link.startsWith('http') ? '_blank' : undefined}
+              rel={note.data.link.startsWith('http') ? 'noopener noreferrer' : undefined}
+              class="mt-4 flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2.5 font-mono text-xs text-[var(--accent)] transition-colors hover:border-[var(--accent)]/50"
+            >
+              <span class="truncate">{note.data.linkLabel || note.data.link}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          )}
+
+          {note.data.tags.length > 0 && (
+            <div class="mt-4 flex flex-wrap gap-1.5 border-t border-[var(--border)] pt-3">
+              {note.data.tags.map((tag) => (
+                <span class="rounded-md bg-[var(--bg-subtle)] px-2 py-0.5 font-mono text-[11px] text-[var(--fg-muted)]">
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </article>
+      ))}
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  function initNoteFilter() {
+    const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-note-filter]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-note-card]'));
+    if (buttons.length === 0 || cards.length === 0) return;
+
+    buttons.forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', () => {
+        const selected = btn.dataset.noteFilter || 'all';
+        buttons.forEach((b) => {
+          const active = b === btn;
+          b.setAttribute('aria-selected', String(active));
+          b.classList.toggle('border-[var(--accent)]/50', active);
+          b.classList.toggle('bg-[var(--accent-soft)]', active);
+          b.classList.toggle('text-[var(--accent)]', active);
+          b.classList.toggle('border-[var(--border)]', !active);
+          b.classList.toggle('bg-[var(--bg-subtle)]', !active);
+          b.classList.toggle('text-[var(--fg-muted)]', !active);
+        });
+        cards.forEach((card) => {
+          const tags = (card.dataset.noteTags || '').split(',').filter(Boolean);
+          const match = selected === 'all' || tags.includes(selected);
+          card.classList.toggle('hidden', !match);
+        });
+      });
+    });
+  }
+
+  document.addEventListener('astro:page-load', initNoteFilter);
+</script>

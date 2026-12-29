@@ -22,6 +22,7 @@ export const GET: APIRoute = async ({ site }) => {
     '',
     `- [全部文章](${baseUrl}/posts/)`,
     `- [系列专栏](${baseUrl}/series/)`,
+    `- [随笔动态](${baseUrl}/notes/)`,
     `- [知识图谱](${baseUrl}/graph/)`,
     `- [Web 终端](${baseUrl}/terminal/)`,
     `- [归档时间轴](${baseUrl}/archives/)`,
