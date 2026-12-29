@@ -174,11 +174,11 @@ const exploreActive = ['/notes', '/graph', '/terminal', '/now', '/uses', '/links
   }
 
   function initExploreDropdown() {
-    const dropdown = document.getElementById('explore-dropdown') as HTMLDetailsElement | null;
-    if (!dropdown || dropdown.dataset.bound === '1') return;
-    dropdown.dataset.bound = '1';
+    if ((window as Window & { __lzzzExploreDocBound?: boolean }).__lzzzExploreDocBound) return;
+    (window as Window & { __lzzzExploreDocBound?: boolean }).__lzzzExploreDocBound = true;
     document.addEventListener('click', (e) => {
-      if (dropdown.open && !dropdown.contains(e.target as Node)) {
+      const dropdown = document.getElementById('explore-dropdown') as HTMLDetailsElement | null;
+      if (dropdown?.open && !dropdown.contains(e.target as Node)) {
         dropdown.open = false;
       }
     });

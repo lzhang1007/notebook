@@ -93,15 +93,16 @@ const claudeUrl = `https://claude.ai/new?q=${encodedPrompt}`;
       });
     });
 
-    document.querySelectorAll<HTMLDetailsElement>('[data-ai-menu]').forEach((menu) => {
-      if (menu.dataset.bound === '1') return;
-      menu.dataset.bound = '1';
+    if (!(window as Window & { __lzzzAiMenuDocBound?: boolean }).__lzzzAiMenuDocBound) {
+      (window as Window & { __lzzzAiMenuDocBound?: boolean }).__lzzzAiMenuDocBound = true;
       document.addEventListener('click', (e) => {
-        if (menu.open && !menu.contains(e.target as Node)) {
-          menu.open = false;
-        }
+        document.querySelectorAll<HTMLDetailsElement>('[data-ai-menu][open]').forEach((menu) => {
+          if (!menu.contains(e.target as Node)) {
+            menu.open = false;
+          }
+        });
       });
-    });
+    }
   }
 
   document.addEventListener('astro:page-load', initArticleAiActions);

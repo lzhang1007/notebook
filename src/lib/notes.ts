@@ -20,12 +20,24 @@ export async function getNoteTags(): Promise<Array<{ tag: string; count: number 
     .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'zh-CN'));
 }
 
+const SITE_TIMEZONE = 'Asia/Shanghai';
+
 export function formatNoteDateTime(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  const hh = String(date.getHours()).padStart(2, '0');
-  const mm = String(date.getMinutes()).padStart(2, '0');
+  const parts = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: SITE_TIMEZONE,
+  }).formatToParts(date);
+  const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? '00';
+  const y = pick('year');
+  const m = pick('month');
+  const d = pick('day');
+  const hh = pick('hour');
+  const mm = pick('minute');
   if (hh === '00' && mm === '00') return `${y}-${m}-${d}`;
   return `${y}-${m}-${d} ${hh}:${mm}`;
 }

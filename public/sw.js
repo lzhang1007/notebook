@@ -1,5 +1,5 @@
-const STATIC_CACHE = 'lzzz-static-v1';
-const PAGES_CACHE = 'lzzz-pages-v1';
+const STATIC_CACHE = 'lzzz-static-v2';
+const PAGES_CACHE = 'lzzz-pages-v2';
 
 const OFFLINE_HTML = `<!doctype html>
 <html lang="zh-CN">
@@ -52,14 +52,8 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  // Immutable static assets: Cache-First
-  if (
-    url.pathname.startsWith('/_astro/') ||
-    url.pathname.startsWith('/icons/') ||
-    url.pathname.startsWith('/og/') ||
-    url.pathname === '/favicon.svg' ||
-    url.pathname === '/manifest.webmanifest'
-  ) {
+  // Content-hashed Astro bundles: Cache-First
+  if (url.pathname.startsWith('/_astro/')) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>
@@ -76,7 +70,31 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML navigations: Network-First with cache fallback
+  // Mutable static assets (OG images, icons, favicon, manifest): Stale-While-Revalidate
+  if (
+    url.pathname.startsWith('/icons/') ||
+    url.pathname.startsWith('/og/') ||
+    url.pathname === '/favicon.svg' ||
+    url.pathname === '/manifest.webmanifest'
+  ) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        const networkFetch = fetch(request)
+          .then((response) => {
+            if (response.ok) {
+              const copy = response.clone();
+              caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
+            }
+            return response;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
+    );
+    return;
+  }
+
+  // HTML navigations: Network-First, exact cached page fallback, then OFFLINE_HTML
   if (request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')) {
     event.respondWith(
       fetch(request)
@@ -91,14 +109,10 @@ self.addEventListener('fetch', (event) => {
           caches.match(request).then(
             (cached) =>
               cached ||
-              caches.match('/').then(
-                (home) =>
-                  home ||
-                  new Response(OFFLINE_HTML, {
-                    status: 503,
-                    headers: { 'Content-Type': 'text/html; charset=utf-8' },
-                  })
-              )
+              new Response(OFFLINE_HTML, {
+                status: 503,
+                headers: { 'Content-Type': 'text/html; charset=utf-8' },
+              })
           )
         )
     );

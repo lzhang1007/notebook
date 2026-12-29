@@ -134,6 +134,7 @@ const quickActions = [
 
   let selectedIndex = 0;
   let searchTimer: number | undefined;
+  let querySeq = 0;
 
   function escapeHtml(text: string): string {
     return text
@@ -212,6 +213,7 @@ const quickActions = [
   }
 
   async function runQuery(rawQuery: string) {
+    const seq = ++querySeq;
     const query = rawQuery.trim();
     const actionsList = document.getElementById('cmd-actions-list');
     const actionsSection = document.getElementById('cmd-actions-section');
@@ -249,6 +251,7 @@ const quickActions = [
     status.textContent = '正在检索索引...';
 
     const pf = await loadPagefind();
+    if (seq !== querySeq) return;
     if (!pf) {
       searchSection.classList.add('hidden');
       status.textContent = '提示：当前为开发模式或尚未生成 Pagefind 索引，执行 pnpm build 后可体验全文搜索。';
@@ -257,7 +260,9 @@ const quickActions = [
     }
 
     const searchRes = await pf.search(query);
+    if (seq !== querySeq) return;
     const items = await Promise.all(searchRes.results.slice(0, 8).map((r) => r.data()));
+    if (seq !== querySeq) return;
 
     if (items.length === 0) {
       searchSection.classList.add('hidden');

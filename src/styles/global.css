@@ -106,7 +106,6 @@
 /* 玻璃卡片与微光描边 + Spotlight 鼠标跟随光晕 */
 .tech-card {
   position: relative;
-  overflow: hidden;
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   box-shadow: var(--shadow-card);

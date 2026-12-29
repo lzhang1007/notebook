@@ -131,8 +131,19 @@ const { slug, variant = 'inline' } = Astro.props;
         currentLikes = Number(data.likes ?? 0);
         renderStats(slug, currentViews, currentLikes, isLiked);
       } catch {
-        renderStats(slug, 0, 0, isLiked);
+        // 请求失败时保留 "--" 占位，避免误导为 0 阅读量
+        document.querySelectorAll<HTMLElement>(`[data-post-stats="${CSS.escape(slug)}"]`).forEach((el) => {
+          const btn = el.querySelector<HTMLButtonElement>('[data-stat-like-btn]');
+          const label = el.querySelector<HTMLElement>('[data-stat-like-label]');
+          if (btn) {
+            btn.dataset.liked = String(isLiked);
+            btn.setAttribute('aria-pressed', String(isLiked));
+          }
+          if (label) label.textContent = isLiked ? '已赞' : '点赞';
+        });
       }
+
+      let likeReqSeq = 0;
 
       document.querySelectorAll<HTMLElement>(`[data-post-stats="${CSS.escape(slug)}"]`).forEach((el) => {
         const btn = el.querySelector<HTMLButtonElement>('[data-stat-like-btn]');
@@ -140,6 +151,7 @@ const { slug, variant = 'inline' } = Astro.props;
         btn.dataset.bound = '1';
 
         btn.addEventListener('click', async () => {
+          const reqId = ++likeReqSeq;
           const nextLiked = btn.dataset.liked !== 'true';
           const delta = nextLiked ? 1 : -1;
           isLiked = nextLiked;
@@ -160,6 +172,7 @@ const { slug, variant = 'inline' } = Astro.props;
               body: JSON.stringify({ action: nextLiked ? 'like' : 'unlike' }),
             });
             const data = (await res.json()) as StatsResponse;
+            if (reqId !== likeReqSeq) return;
             if (data.configured !== false) {
               currentViews = Number(data.views ?? currentViews);
               currentLikes = Number(data.likes ?? currentLikes);

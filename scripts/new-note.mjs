@@ -32,10 +32,15 @@ function nowIsoLocal() {
   const d = String(now.getDate()).padStart(2, '0');
   const hh = String(now.getHours()).padStart(2, '0');
   const mm = String(now.getMinutes()).padStart(2, '0');
+  const offsetMinutes = -now.getTimezoneOffset();
+  const sign = offsetMinutes >= 0 ? '+' : '-';
+  const abs = Math.abs(offsetMinutes);
+  const offH = String(Math.floor(abs / 60)).padStart(2, '0');
+  const offM = String(abs % 60).padStart(2, '0');
   return {
     datePrefix: `${y}-${m}-${d}`,
     timeStamp: `${hh}${mm}`,
-    iso: `${y}-${m}-${d}T${hh}:${mm}:00+08:00`,
+    iso: `${y}-${m}-${d}T${hh}:${mm}:00${sign}${offH}:${offM}`,
   };
 }
 

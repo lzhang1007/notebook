@@ -7,19 +7,27 @@ export async function getPublishedPosts(): Promise<BlogPost[]> {
   return posts.sort((a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf());
 }
 
-export async function getAllTags(): Promise<Array<{ tag: string; count: number }>> {
+const SITE_TIMEZONE = 'Asia/Shanghai';
+
+export async function getAllTags(): Promise<Array<{ tag: string; slug: string; count: number }>> {
   const posts = await getPublishedPosts();
-  const counts = new Map<string, number>();
+  const counts = new Map<string, { tag: string; slug: string; count: number }>();
 
   for (const post of posts) {
-    for (const tag of post.data.tags) {
-      counts.set(tag, (counts.get(tag) ?? 0) + 1);
+    for (const rawTag of post.data.tags) {
+      const slug = getTagSlug(rawTag);
+      const existing = counts.get(slug);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        counts.set(slug, { tag: rawTag, slug, count: 1 });
+      }
     }
   }
 
-  return Array.from(counts.entries())
-    .map(([tag, count]) => ({ tag, count }))
-    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'zh-CN'));
+  return Array.from(counts.values()).sort(
+    (a, b) => b.count - a.count || a.tag.localeCompare(b.tag, 'zh-CN')
+  );
 }
 
 export async function getAllCategories(): Promise<Array<{ category: string; count: number }>> {
@@ -36,11 +44,19 @@ export async function getAllCategories(): Promise<Array<{ category: string; coun
     .sort((a, b) => b.count - a.count || a.category.localeCompare(b.category, 'zh-CN'));
 }
 
+function getShanghaiYear(date: Date): number {
+  const yearStr = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    timeZone: SITE_TIMEZONE,
+  }).format(date);
+  return Number.parseInt(yearStr, 10);
+}
+
 export function groupPostsByYear(posts: BlogPost[]): Array<{ year: number; posts: BlogPost[] }> {
   const groups = new Map<number, BlogPost[]>();
 
   for (const post of posts) {
-    const year = post.data.pubDate.getFullYear();
+    const year = getShanghaiYear(post.data.pubDate);
     const list = groups.get(year) ?? [];
     list.push(post);
     groups.set(year, list);
@@ -56,6 +72,7 @@ export function formatZhDate(date: Date): string {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
+    timeZone: SITE_TIMEZONE,
   })
     .format(date)
     .replace(/\//g, '-');
@@ -66,12 +83,18 @@ export function formatZhDateLong(date: Date): string {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
+    timeZone: SITE_TIMEZONE,
   }).format(date);
 }
 
 export function formatMonthDay(date: Date): string {
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
+  const parts = new Intl.DateTimeFormat('en-US', {
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: SITE_TIMEZONE,
+  }).formatToParts(date);
+  const m = parts.find((p) => p.type === 'month')?.value ?? '01';
+  const d = parts.find((p) => p.type === 'day')?.value ?? '01';
   return `${m}-${d}`;
 }
 
@@ -205,13 +228,14 @@ export async function getGraphData(): Promise<{ nodes: GraphNode[]; links: Graph
     }
 
     for (const tag of post.data.tags) {
-      const tagNodeId = `tag:${tag}`;
+      const slug = getTagSlug(tag);
+      const tagNodeId = `tag:${slug}`;
       if (!nodeMap.has(tagNodeId)) {
         nodeMap.set(tagNodeId, {
           id: tagNodeId,
           label: `#${tag}`,
           type: 'tag',
-          href: `/tags/${getTagSlug(tag)}/`,
+          href: `/tags/${slug}/`,
           meta: '主题标签',
           degree: 0,
         });

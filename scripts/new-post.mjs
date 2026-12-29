@@ -1,5 +1,5 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -75,10 +75,24 @@ function main() {
   const today = getToday();
   const customSlug = typeof args.slug === 'string' ? args.slug.trim() : '';
   const slug = customSlug
-    ? customSlug.toLowerCase().replace(/[^a-z0-9/_-]+/g, '-').replace(/^-+|-+$/g, '')
+    ? customSlug
+        .toLowerCase()
+        .split('/')
+        .map((seg) => seg.replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, ''))
+        .filter((seg) => seg && seg !== '.' && seg !== '..')
+        .join('/')
     : slugify(title, today);
+  if (!slug) {
+    console.error('错误：无效的 --slug 参数');
+    process.exit(1);
+  }
   const ext = args.md ? 'md' : 'mdx';
-  const filePath = join(BLOG_DIR, `${slug}.${ext}`);
+  const filePath = resolve(BLOG_DIR, `${slug}.${ext}`);
+  const blogRoot = resolve(BLOG_DIR) + sep;
+  if (!filePath.startsWith(blogRoot)) {
+    console.error('错误：生成的文章路径越界，请检查 --slug 参数');
+    process.exit(1);
+  }
 
   if (existsSync(filePath)) {
     console.error(`错误：文件已存在 -> src/content/blog/${slug}.${ext}`);

@@ -15,6 +15,21 @@ function jsonResponse(body: Record<string, unknown>, status = 200): Response {
   });
 }
 
+function parseSlug(raw?: string): string | null {
+  if (!raw) return null;
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  const normalized = decoded.replace(/^\/+|\/+$/g, '');
+  if (!normalized || normalized.includes('..') || !SLUG_RE.test(normalized)) {
+    return null;
+  }
+  return normalized;
+}
+
 function getKv(): KVNamespace | undefined {
   const runtimeEnv = env as unknown as { BLOG_STATS?: KVNamespace } | undefined;
   return runtimeEnv?.BLOG_STATS;
@@ -27,10 +42,8 @@ async function readCount(kv: KVNamespace, key: string): Promise<number> {
 }
 
 export const GET: APIRoute = async ({ params }) => {
-  const rawSlug = params.slug ?? '';
-  const slug = decodeURIComponent(rawSlug).replace(/^\/+|\/+$/g, '');
-
-  if (!SLUG_RE.test(slug)) {
+  const slug = parseSlug(params.slug);
+  if (!slug) {
     return jsonResponse({ error: 'Invalid slug' }, 400);
   }
 
@@ -52,10 +65,8 @@ export const GET: APIRoute = async ({ params }) => {
 };
 
 export const POST: APIRoute = async ({ params, request }) => {
-  const rawSlug = params.slug ?? '';
-  const slug = decodeURIComponent(rawSlug).replace(/^\/+|\/+$/g, '');
-
-  if (!SLUG_RE.test(slug)) {
+  const slug = parseSlug(params.slug);
+  if (!slug) {
     return jsonResponse({ error: 'Invalid slug' }, 400);
   }
 

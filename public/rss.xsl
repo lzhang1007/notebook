@@ -103,7 +103,7 @@
             <p class="desc"><xsl:value-of select="/rss/channel/description" /></p>
 
             <div class="sub-box">
-              <span class="sub-url" id="rss-url"><xsl:value-of select="/rss/channel/link" />rss.xml</span>
+              <span class="sub-url" id="rss-url">https://blog.lzhang.tech/rss.xml</span>
               <button type="button" class="btn" id="copy-rss-btn">复制订阅地址</button>
               <a class="btn-ghost" href="/">返回博客首页 →</a>
             </div>
