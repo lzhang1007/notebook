@@ -6,6 +6,7 @@
   "packageManager": "pnpm@12.30.1",
   "scripts": {
     "og": "node scripts/generate-og.mjs",
+    "new": "node scripts/new-post.mjs",
     "dev": "astro dev",
     "check": "astro check",
     "build": "pnpm run og && astro build && pnpm exec pagefind --site .cloudflare/output/v1/workers/default/assets",

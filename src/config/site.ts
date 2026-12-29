@@ -12,6 +12,7 @@ export const siteConfig = {
   lang: 'zh-CN',
   locale: 'zh_CN',
   author: 'zhanglei',
+  avatar: 'https://avatars.githubusercontent.com/u/16811724?v=4',
   role: '全栈与移动端工程师',
   description: '全栈与移动端工程师，记录架构思考、工程实践与前沿技术探索',
   heroSubtitle:
@@ -24,6 +25,7 @@ export const siteConfig = {
   nav: [
     { label: '首页', href: '/', match: 'exact' },
     { label: '文章', href: '/posts', match: 'prefix' },
+    { label: '专栏', href: '/series', match: 'prefix' },
     { label: '归档', href: '/archives', match: 'prefix' },
     { label: '项目', href: '/projects', match: 'prefix' },
     { label: '关于', href: '/about', match: 'prefix' },
@@ -44,5 +46,13 @@ export const siteConfig = {
   stats: {
     kvBinding: 'BLOG_STATS',
     endpointBase: '/api/stats',
+  },
+  /**
+   * Cloudflare Web Analytics Beacon Token（可选）
+   * 若已在 Cloudflare Dashboard 对 Custom Domain 开启自动注入，则无需填写此项；
+   * 如需手动注入脚本，填写 Web Analytics 站点 Token（或通过环境变量 PUBLIC_CF_ANALYTICS_TOKEN 传入）。
+   */
+  analytics: {
+    cloudflareBeaconToken: '',
   },
 } as const;

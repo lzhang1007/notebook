@@ -87,3 +87,46 @@ export function getTagSlug(tag: string): string {
     .replace(/[/\\]+/g, '-')
     .replace(/\s+/g, '-');
 }
+
+export function getSeriesSlug(name: string): string {
+  return getTagSlug(name);
+}
+
+export interface SeriesGroup {
+  name: string;
+  slug: string;
+  posts: BlogPost[];
+}
+
+export async function getAllSeries(): Promise<SeriesGroup[]> {
+  const posts = await getPublishedPosts();
+  const map = new Map<string, BlogPost[]>();
+
+  for (const post of posts) {
+    const seriesName = post.data.series?.trim();
+    if (!seriesName) continue;
+    const list = map.get(seriesName) ?? [];
+    list.push(post);
+    map.set(seriesName, list);
+  }
+
+  return Array.from(map.entries())
+    .map(([name, list]) => ({
+      name,
+      slug: getSeriesSlug(name),
+      posts: list.sort((a, b) => {
+        const orderA = a.data.seriesOrder ?? 999;
+        const orderB = b.data.seriesOrder ?? 999;
+        if (orderA !== orderB) return orderA - orderB;
+        return a.data.pubDate.valueOf() - b.data.pubDate.valueOf();
+      }),
+    }))
+    .sort((a, b) => b.posts.length - a.posts.length || a.name.localeCompare(b.name, 'zh-CN'));
+}
+
+export async function getSeriesForPost(post: BlogPost): Promise<SeriesGroup | null> {
+  const seriesName = post.data.series?.trim();
+  if (!seriesName) return null;
+  const all = await getAllSeries();
+  return all.find((s) => s.name === seriesName) ?? null;
+}

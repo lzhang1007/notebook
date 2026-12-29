@@ -6,6 +6,10 @@ category: "分布式系统"
 tags: ["Raft", "分布式系统", "算法", "工程实践"]
 featured: true
 heroBadge: "DEEP DIVE"
+tldr:
+  - "Raft 将分布式共识拆解为 Leader 选举、日志复制与安全性约束三个易理解的子问题。"
+  - "任意两个多数派集合至少存在一个公共节点（|S₁∩S₂| ≥ 1），是强一致性的数学根基。"
+  - "线上调优需保证 broadcastTime ≪ electionTimeout ≪ MTBF，并为选举超时引入随机抖动避免 Split Vote。"
 ---
 import Callout from '@/components/mdx/Callout.astro';
 

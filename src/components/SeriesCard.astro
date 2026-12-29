@@ -1,0 +1,58 @@
+---
+import type { BlogPost } from '@/lib/posts';
+
+interface Props {
+  seriesName: string;
+  posts: BlogPost[];
+  currentId: string;
+}
+
+const { seriesName, posts, currentId } = Astro.props;
+const currentIndex = posts.findIndex((p) => p.id === currentId);
+---
+
+{posts.length > 0 && (
+  <aside class="tech-card mb-8 rounded-2xl p-5" aria-label={`系列专栏：${seriesName}`}>
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2 font-mono text-xs">
+        <span class="rounded-md border border-indigo-400/35 bg-indigo-500/12 px-2 py-0.5 text-[11px] font-medium text-indigo-400">
+          系列专栏
+        </span>
+        <span class="font-semibold text-[var(--fg)]">{seriesName}</span>
+      </div>
+      <div class="flex items-center gap-3 font-mono text-[11px] text-[var(--fg-muted)]">
+        {currentIndex >= 0 && (
+          <span>第 {currentIndex + 1} / {posts.length} 篇</span>
+        )}
+        <a href="/series/" class="text-[var(--accent)] hover:underline underline-offset-4">
+          全部专栏 →
+        </a>
+      </div>
+    </div>
+
+    <ol class="space-y-1.5 border-t border-[var(--border)] pt-3">
+      {posts.map((item, idx) => {
+        const isCurrent = item.id === currentId;
+        return (
+          <li>
+            {isCurrent ? (
+              <div class="flex items-center gap-2.5 rounded-lg bg-[var(--accent-soft)] px-3 py-1.5 text-sm font-semibold text-[var(--accent)]">
+                <span class="font-mono text-xs">{String(idx + 1).padStart(2, '0')}</span>
+                <span class="truncate">{item.data.title}</span>
+                <span class="ml-auto shrink-0 font-mono text-[10px]">阅读中</span>
+              </div>
+            ) : (
+              <a
+                href={`/posts/${item.id}/`}
+                class="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-sm text-[var(--fg-muted)] transition-colors hover:bg-[var(--bg-subtle)] hover:text-[var(--fg)]"
+              >
+                <span class="font-mono text-xs text-[var(--fg-muted)]">{String(idx + 1).padStart(2, '0')}</span>
+                <span class="truncate">{item.data.title}</span>
+              </a>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  </aside>
+)}

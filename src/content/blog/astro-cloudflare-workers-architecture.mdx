@@ -6,6 +6,12 @@ category: "架构设计"
 tags: ["Astro", "Cloudflare Workers", "Tailwind", "CI/CD"]
 featured: true
 heroBadge: "ARCHITECTURE"
+series: "边缘原生架构实战"
+seriesOrder: 1
+tldr:
+  - "全站采用 Static-First + Edge API 混合模式：文章、OG 封面与 Pagefind 索引构建期固化，仅统计与 GitHub 卡片走 Worker。"
+  - "基于 Astro 7 + @astrojs/cloudflare v15 与类型安全的 cloudflare.config.ts 部署，原生绑定 Workers KV 与 Custom Domain。"
+  - "推送 main 分支即由 GitHub Actions 自动完成类型检查、中文 OG 生成、搜索索引构建与 cf deploy 发布。"
 ---
 import Callout from '@/components/mdx/Callout.astro';
 import TerminalCard from '@/components/mdx/TerminalCard.astro';

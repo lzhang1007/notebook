@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PostCard from '@/components/PostCard.astro';
+import GitHubActivity from '@/components/GitHubActivity.astro';
 import { siteConfig } from '@/config/site';
 import { projects } from '@/data/projects';
 import { getPublishedPosts, getAllTags, getTagSlug } from '@/lib/posts';
@@ -191,12 +192,32 @@ const techStack = [
     </div>
   </section>
 
+  <!-- GitHub Live Telemetry -->
+  <section class="mt-16 space-y-6">
+    <div class="flex items-end justify-between gap-4">
+      <div class="space-y-1">
+        <div class="font-mono text-xs text-emerald-400">03 / GITHUB_TELEMETRY</div>
+        <h2 class="text-2xl font-bold tracking-tight text-[var(--fg)]">开源与提交动态</h2>
+      </div>
+      <a
+        href={siteConfig.social.github}
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-mono text-xs text-[var(--fg-muted)] transition-colors hover:text-[var(--accent)]"
+      >
+        @{siteConfig.social.githubHandle} ↗
+      </a>
+    </div>
+
+    <GitHubActivity />
+  </section>
+
   <!-- Tags Cloud -->
   {tags.length > 0 && (
     <section class="mt-16">
       <div class="tech-card flex flex-col justify-between gap-6 rounded-2xl p-6 sm:flex-row sm:items-center sm:p-8">
         <div class="space-y-1">
-          <div class="font-mono text-xs text-[var(--accent)]">03 / TOPIC_INDEX</div>
+          <div class="font-mono text-xs text-[var(--accent)]">04 / TOPIC_INDEX</div>
           <h2 class="text-xl font-bold text-[var(--fg)]">按主题探索</h2>
           <p class="text-sm text-[var(--fg-muted)]">点击任意标签筛选对应技术领域的文章与笔记。</p>
         </div>

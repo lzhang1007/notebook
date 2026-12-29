@@ -5,6 +5,12 @@ pubDate: 2026-12-10
 category: "工程实践"
 tags: ["性能优化", "Web", "Astro", "Pagefind"]
 featured: false
+series: "边缘原生架构实战"
+seriesOrder: 2
+tldr:
+  - "边缘静态直出将 TTFB 压低至 25~80ms，搭配零阻塞 CSS 与按需水合显著优化 LCP 与 INP。"
+  - "通过内联主题脚本 + astro:before-swap 同步 dark 类，彻底消除深色优先站点的白屏闪烁。"
+  - "Mermaid 等重型渲染库仅在检测到目标节点时动态 import，兼顾视觉表现与首屏性能。"
 ---
 
 当页面从传统的中心化源站迁移到全球分布的边缘节点后，瓶颈往往不再是带宽本身，而是**客户端 JavaScript 体积**、**布局抖动（CLS）**以及**反复水合带来的主线程阻塞**。

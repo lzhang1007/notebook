@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import GitHubActivity from '@/components/GitHubActivity.astro';
 import { siteConfig } from '@/config/site';
 
 const focusAreas = [
@@ -21,14 +22,34 @@ const focusAreas = [
 <BaseLayout title="关于" description={siteConfig.description}>
   <div class="mx-auto max-w-4xl space-y-10">
     <header class="tech-card rounded-3xl p-7 sm:p-10">
-      <div class="font-mono text-xs text-[var(--accent)]">ABOUT · 关于我</div>
-      <h1 class="mt-3 text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">
-        你好，我是 <span class="text-gradient">{siteConfig.author}</span>
-      </h1>
-      <p class="mt-4 max-w-2xl text-base leading-relaxed text-[var(--fg-secondary)] sm:text-lg">
-        {siteConfig.description}。
-      </p>
-      <p class="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--fg-muted)] sm:text-base">
+      <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
+        <div class="relative shrink-0">
+          <div class="rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-400 to-emerald-400 p-[2px] shadow-[0_0_24px_-6px_rgba(34,211,238,0.65)]">
+            <img
+              src={siteConfig.avatar}
+              alt={`${siteConfig.author} 头像`}
+              width="88"
+              height="88"
+              class="h-20 w-20 rounded-[14px] bg-[var(--bg)] object-cover sm:h-[88px] sm:w-[88px]"
+            />
+          </div>
+          <span
+            class="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-[var(--bg)] bg-emerald-400 shadow-[0_0_8px_#34d399]"
+            aria-hidden="true"
+          ></span>
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <div class="font-mono text-xs text-[var(--accent)]">ABOUT · 关于我</div>
+          <h1 class="mt-2.5 text-3xl font-extrabold tracking-tight text-[var(--fg)] sm:text-4xl">
+            你好，我是 <span class="text-gradient">{siteConfig.author}</span>
+          </h1>
+          <p class="mt-3 max-w-2xl text-base leading-relaxed text-[var(--fg-secondary)] sm:text-lg">
+            {siteConfig.description}。
+          </p>
+        </div>
+      </div>
+      <p class="mt-5 max-w-2xl text-sm leading-relaxed text-[var(--fg-muted)] sm:text-base">
         <strong>{siteConfig.title}</strong> 是我的个人技术花园——既用于记录架构演进中的取舍与思考，也作为新技术栈的试验场。本站本身运行在 Cloudflare Workers 全球边缘网络之上，采用静态预渲染 + 轻量 KV 动态接口的混合架构。
       </p>
 
@@ -65,6 +86,10 @@ const focusAreas = [
           </ul>
         </div>
       ))}
+    </section>
+
+    <section>
+      <GitHubActivity />
     </section>
 
     <section class="tech-card rounded-2xl p-6 sm:p-8">

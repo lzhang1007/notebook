@@ -5,6 +5,8 @@ import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
 import MermaidInit from '@/components/MermaidInit.astro';
+import SpotlightInit from '@/components/SpotlightInit.astro';
+import ImageLightbox from '@/components/ImageLightbox.astro';
 import '@/styles/global.css';
 
 interface Props {
@@ -30,6 +32,9 @@ const {
 const pageTitle = title ? `${title} | ${siteConfig.title}` : `${siteConfig.title} · ${siteConfig.role}`;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site ?? siteConfig.url).toString();
 const ogImageUrl = new URL(ogImage, Astro.site ?? siteConfig.url).toString();
+const cfBeaconToken =
+  (import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN as string | undefined)?.trim() ||
+  siteConfig.analytics.cloudflareBeaconToken;
 ---
 
 <!doctype html>
@@ -106,6 +111,14 @@ const ogImageUrl = new URL(ogImage, Astro.site ?? siteConfig.url).toString();
     <meta name="twitter:image" content={ogImageUrl} />
 
     <ClientRouter />
+    {cfBeaconToken && (
+      <script
+        is:inline
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: cfBeaconToken })}
+      ></script>
+    )}
   </head>
   <body class="relative flex min-h-screen flex-col">
     <div class="pointer-events-none fixed inset-0 -z-10 bg-tech-matrix" aria-hidden="true"></div>
@@ -118,6 +131,8 @@ const ogImageUrl = new URL(ogImage, Astro.site ?? siteConfig.url).toString();
 
     <Footer />
     <CommandPalette />
+    <ImageLightbox />
+    <SpotlightInit />
     <MermaidInit />
   </body>
 </html>

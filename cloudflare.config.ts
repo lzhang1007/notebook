@@ -17,6 +17,8 @@ export default defineConfig({
       },
     },
     env: {
+      // 首次部署后，可前往 Cloudflare Dashboard → Storage & Databases → Workers KV 复制 ID，
+      // 改为 bindings.kv({ id: "<YOUR_KV_NAMESPACE_ID>" }) 以显式固定命名空间。
       BLOG_STATS: bindings.kv(),
     },
   },

@@ -1,0 +1,236 @@
+---
+import { siteConfig } from '@/config/site';
+
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<div
+  class="tech-card rounded-3xl p-6 sm:p-8"
+  data-github-activity
+  data-github-compact={compact ? '1' : '0'}
+  data-github-user={siteConfig.social.githubHandle}
+  data-github-url={siteConfig.social.github}
+>
+  <!-- Header -->
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex items-center gap-3">
+      <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--accent)]/35 bg-[var(--accent-soft)] text-[var(--accent)]">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z" />
+        </svg>
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-bold text-[var(--fg)]">GitHub 实时动态</h3>
+          <span class="rounded-full border border-emerald-400/35 bg-emerald-500/12 px-2 py-0.5 font-mono text-[10px] text-emerald-400" data-gh-badge>
+            EDGE CACHED
+          </span>
+        </div>
+        <p class="font-mono text-xs text-[var(--fg-muted)]">@{siteConfig.social.githubHandle}</p>
+      </div>
+    </div>
+
+    <a
+      href={siteConfig.social.github}
+      target="_blank"
+      rel="noopener noreferrer"
+      class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-1.5 font-mono text-xs text-[var(--fg-secondary)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
+    >
+      <span>访问主页</span>
+      <span aria-hidden="true">↗</span>
+    </a>
+  </div>
+
+  <!-- Stats pills -->
+  <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+      <div class="font-mono text-[11px] text-[var(--fg-muted)]">公开仓库</div>
+      <div class="mt-1 font-mono text-lg font-bold text-[var(--fg)]" data-gh-repos>--</div>
+    </div>
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+      <div class="font-mono text-[11px] text-[var(--fg-muted)]">获赞 Stars</div>
+      <div class="mt-1 font-mono text-lg font-bold text-[var(--accent)]" data-gh-stars>--</div>
+    </div>
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+      <div class="font-mono text-[11px] text-[var(--fg-muted)]">Followers</div>
+      <div class="mt-1 font-mono text-lg font-bold text-[var(--fg)]" data-gh-followers>--</div>
+    </div>
+    <div class="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-3">
+      <div class="font-mono text-[11px] text-[var(--fg-muted)]">近一年提交</div>
+      <div class="mt-1 font-mono text-lg font-bold text-emerald-400" data-gh-contribs>--</div>
+    </div>
+  </div>
+
+  <!-- Heatmap -->
+  <div class="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
+    <div class="mb-3 flex items-center justify-between gap-2 font-mono text-[11px] text-[var(--fg-muted)]">
+      <span>近 26 周贡献热力图</span>
+      <div class="flex items-center gap-1" aria-hidden="true">
+        <span>少</span>
+        <span class="h-2.5 w-2.5 rounded-[2px] bg-[var(--border)]"></span>
+        <span class="h-2.5 w-2.5 rounded-[2px] bg-cyan-500/30"></span>
+        <span class="h-2.5 w-2.5 rounded-[2px] bg-cyan-500/55"></span>
+        <span class="h-2.5 w-2.5 rounded-[2px] bg-cyan-400/80"></span>
+        <span class="h-2.5 w-2.5 rounded-[2px] bg-emerald-400"></span>
+        <span>多</span>
+      </div>
+    </div>
+    <div
+      class="overflow-x-auto pb-1"
+      data-gh-heatmap-wrap
+    >
+      <div class="grid h-[94px] w-max grid-flow-col grid-rows-7 gap-[4px]" data-gh-heatmap aria-label="GitHub 贡献热力图">
+        {Array.from({ length: 182 }).map(() => (
+          <span class="h-[10px] w-[10px] animate-pulse rounded-[2px] bg-[var(--border)]/60"></span>
+        ))}
+      </div>
+    </div>
+    <p class="mt-2 hidden font-mono text-[11px] text-[var(--fg-muted)]" data-gh-fallback>
+      当前环境暂未拉取到实时热力图数据，点击右上角即可前往 GitHub 查看最新动态。
+    </p>
+  </div>
+
+  <!-- Live Repositories -->
+  {!compact && (
+    <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" data-gh-repo-list></div>
+  )}
+</div>
+
+<script>
+  interface GitHubRepo {
+    name: string;
+    description: string | null;
+    stars: number;
+    language: string | null;
+    url: string;
+  }
+
+  interface GitHubPayload {
+    ok: boolean;
+    cached?: boolean;
+    publicRepos: number;
+    followers: number;
+    totalStars: number;
+    totalContributions: number;
+    repos: GitHubRepo[];
+    contributions: Array<{ date: string; level: number }>;
+  }
+
+  const levelClasses = [
+    'bg-[var(--border)]/80',
+    'bg-cyan-500/30',
+    'bg-cyan-500/55',
+    'bg-cyan-400/80',
+    'bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.45)]',
+  ];
+
+  function escapeHtml(text: string): string {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  let ghCache: GitHubPayload | null = null;
+
+  function renderWidget(el: HTMLElement, data: GitHubPayload) {
+    const reposEl = el.querySelector<HTMLElement>('[data-gh-repos]');
+    const starsEl = el.querySelector<HTMLElement>('[data-gh-stars]');
+    const followersEl = el.querySelector<HTMLElement>('[data-gh-followers]');
+    const contribsEl = el.querySelector<HTMLElement>('[data-gh-contribs]');
+    const badgeEl = el.querySelector<HTMLElement>('[data-gh-badge]');
+    const heatmapEl = el.querySelector<HTMLElement>('[data-gh-heatmap]');
+    const fallbackEl = el.querySelector<HTMLElement>('[data-gh-fallback]');
+    const repoListEl = el.querySelector<HTMLElement>('[data-gh-repo-list]');
+
+    if (!data.ok) {
+      fallbackEl?.classList.remove('hidden');
+      if (badgeEl) badgeEl.textContent = 'OFFLINE';
+      return;
+    }
+
+    if (reposEl) reposEl.textContent = data.publicRepos.toLocaleString('zh-CN');
+    if (starsEl) starsEl.textContent = data.totalStars.toLocaleString('zh-CN');
+    if (followersEl) followersEl.textContent = data.followers.toLocaleString('zh-CN');
+    if (contribsEl) {
+      contribsEl.textContent =
+        data.totalContributions > 0 ? data.totalContributions.toLocaleString('zh-CN') : '--';
+    }
+    if (badgeEl) badgeEl.textContent = data.cached ? 'KV CACHED' : 'LIVE';
+
+    if (heatmapEl) {
+      if (data.contributions.length > 0) {
+        heatmapEl.innerHTML = data.contributions
+          .map((d) => {
+            const cls = levelClasses[Math.min(4, Math.max(0, d.level))] || levelClasses[0];
+            return `<span title="${escapeHtml(d.date)}" class="h-[10px] w-[10px] rounded-[2px] ${cls}"></span>`;
+          })
+          .join('');
+      } else {
+        fallbackEl?.classList.remove('hidden');
+      }
+    }
+
+    if (repoListEl && data.repos.length > 0) {
+      repoListEl.innerHTML = data.repos
+        .slice(0, 4)
+        .map((repo) => {
+          const desc = repo.description ? escapeHtml(repo.description) : '暂无描述';
+          const lang = repo.language
+            ? `<span class="rounded border border-[var(--border)] bg-[var(--bg)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--fg-muted)]">${escapeHtml(repo.language)}</span>`
+            : '';
+          return `
+            <a
+              href="${escapeHtml(repo.url)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="group flex flex-col justify-between gap-2 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4 transition-colors hover:border-[var(--accent)]/50"
+            >
+              <div class="space-y-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="truncate font-mono text-xs font-semibold text-[var(--fg)] transition-colors group-hover:text-[var(--accent)]">${escapeHtml(repo.name)}</span>
+                  <span class="shrink-0 font-mono text-[11px] text-[var(--fg-muted)]">★ ${repo.stars}</span>
+                </div>
+                <p class="line-clamp-1 text-xs text-[var(--fg-muted)]">${desc}</p>
+              </div>
+              <div class="flex items-center gap-2">${lang}</div>
+            </a>
+          `;
+        })
+        .join('');
+    }
+  }
+
+  async function initGitHubWidgets() {
+    const widgets = Array.from(document.querySelectorAll<HTMLElement>('[data-github-activity]'));
+    if (widgets.length === 0) return;
+
+    if (!ghCache) {
+      try {
+        const res = await fetch('/api/github');
+        ghCache = (await res.json()) as GitHubPayload;
+      } catch {
+        ghCache = {
+          ok: false,
+          publicRepos: 0,
+          followers: 0,
+          totalStars: 0,
+          totalContributions: 0,
+          repos: [],
+          contributions: [],
+        };
+      }
+    }
+
+    widgets.forEach((w) => renderWidget(w, ghCache!));
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    void initGitHubWidgets();
+  });
+</script>

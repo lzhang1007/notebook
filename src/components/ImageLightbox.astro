@@ -1,0 +1,160 @@
+---
+---
+
+<dialog
+  id="img-lightbox"
+  closedby="any"
+  aria-label="图片与图表大图预览"
+  class="m-auto max-h-[92vh] w-[min(94vw,1160px)] overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)]/95 p-0 text-[var(--fg)] shadow-2xl backdrop-blur-xl"
+>
+  <div class="flex items-center justify-between gap-4 border-b border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-2.5">
+    <span id="lightbox-caption" class="truncate font-mono text-xs text-[var(--fg-secondary)]">预览</span>
+    <div class="flex shrink-0 items-center gap-2">
+      <button
+        type="button"
+        id="lightbox-zoom"
+        class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--accent)]"
+        aria-pressed="false"
+      >
+        放大 1.75×
+      </button>
+      <button
+        type="button"
+        id="lightbox-close"
+        class="rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 py-1 font-mono text-[11px] text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--fg)]"
+        aria-label="关闭预览"
+      >
+        ESC
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="lightbox-stage"
+    class="flex max-h-[82vh] min-h-[260px] items-center justify-center overflow-auto p-6"
+  ></div>
+</dialog>
+
+<script>
+  declare global {
+    interface Window {
+      __lzzzLightboxBound?: boolean;
+    }
+  }
+
+  let isZoomed = false;
+
+  function setZoom(next: boolean) {
+    isZoomed = next;
+    const zoomBtn = document.getElementById('lightbox-zoom');
+    const stage = document.getElementById('lightbox-stage');
+    const content = stage?.firstElementChild as HTMLElement | SVGElement | null;
+    if (zoomBtn) {
+      zoomBtn.textContent = next ? '还原 1×' : '放大 1.75×';
+      zoomBtn.setAttribute('aria-pressed', String(next));
+    }
+    if (content) {
+      content.style.transform = next ? 'scale(1.75)' : 'scale(1)';
+      content.style.transformOrigin = 'center center';
+      content.style.transition = 'transform 180ms ease';
+    }
+  }
+
+  function openLightboxWithImage(img: HTMLImageElement) {
+    const dialog = document.getElementById('img-lightbox') as HTMLDialogElement | null;
+    const stage = document.getElementById('lightbox-stage');
+    const caption = document.getElementById('lightbox-caption');
+    if (!dialog || !stage || !caption) return;
+
+    const clone = document.createElement('img');
+    clone.src = img.currentSrc || img.src;
+    clone.alt = img.alt || '';
+    clone.className = 'max-h-[74vh] max-w-full rounded-xl object-contain shadow-lg';
+    stage.innerHTML = '';
+    stage.appendChild(clone);
+    caption.textContent = img.alt || '图片预览';
+    setZoom(false);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function openLightboxWithMermaid(block: HTMLElement) {
+    const svg = block.querySelector<SVGSVGElement>('.mermaid-render svg');
+    if (!svg) return;
+    const dialog = document.getElementById('img-lightbox') as HTMLDialogElement | null;
+    const stage = document.getElementById('lightbox-stage');
+    const caption = document.getElementById('lightbox-caption');
+    if (!dialog || !stage || !caption) return;
+
+    const clone = svg.cloneNode(true) as SVGSVGElement;
+    clone.removeAttribute('id');
+    clone.style.maxWidth = '100%';
+    clone.style.maxHeight = '74vh';
+    clone.style.width = 'auto';
+    clone.style.height = 'auto';
+    stage.innerHTML = '';
+    stage.appendChild(clone);
+    caption.textContent = 'Mermaid 架构图预览';
+    setZoom(false);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  function attachMermaidExpandButtons() {
+    document.querySelectorAll<HTMLElement>('.mermaid-block').forEach((block) => {
+      const header = block.querySelector<HTMLElement>('.mermaid-header');
+      if (!header || header.querySelector('[data-mermaid-zoom]')) return;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.mermaidZoom = '1';
+      btn.className =
+        'rounded border border-[var(--border)] bg-[var(--bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--fg-muted)] transition-colors hover:border-[var(--accent)]/50 hover:text-[var(--accent)]';
+      btn.textContent = '放大查看';
+      btn.addEventListener('click', () => openLightboxWithMermaid(block));
+      header.appendChild(btn);
+    });
+  }
+
+  function initLightbox() {
+    const dialog = document.getElementById('img-lightbox') as HTMLDialogElement | null;
+    const closeBtn = document.getElementById('lightbox-close');
+    const zoomBtn = document.getElementById('lightbox-zoom');
+    if (dialog && dialog.dataset.bound !== '1') {
+      dialog.dataset.bound = '1';
+
+      if (!('closedBy' in HTMLDialogElement.prototype)) {
+        let pressedOutside = false;
+        const outside = (e: PointerEvent) => {
+          const r = dialog.getBoundingClientRect();
+          return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+        };
+        dialog.addEventListener('pointerdown', (e) => {
+          pressedOutside = outside(e);
+        });
+        dialog.addEventListener('pointerup', (e) => {
+          if (pressedOutside && outside(e)) dialog.close();
+        });
+      }
+
+      closeBtn?.addEventListener('click', () => dialog.close());
+      zoomBtn?.addEventListener('click', () => setZoom(!isZoomed));
+      dialog.addEventListener('close', () => {
+        dialog.returnValue = '';
+        setZoom(false);
+      });
+    }
+
+    attachMermaidExpandButtons();
+
+    if (!window.__lzzzLightboxBound) {
+      window.__lzzzLightboxBound = true;
+      document.addEventListener('click', (e) => {
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+        if (target.tagName === 'IMG' && target.closest('.prose-tech')) {
+          openLightboxWithImage(target as HTMLImageElement);
+        }
+      });
+    }
+  }
+
+  document.addEventListener('astro:page-load', initLightbox);
+</script>

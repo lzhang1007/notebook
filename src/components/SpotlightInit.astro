@@ -1,0 +1,36 @@
+---
+---
+
+<script>
+  declare global {
+    interface Window {
+      __lzzzSpotlightBound?: boolean;
+    }
+  }
+
+  if (!window.__lzzzSpotlightBound) {
+    window.__lzzzSpotlightBound = true;
+    const canHover = window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches;
+    if (canHover) {
+      let activeCard: HTMLElement | null = null;
+      document.addEventListener(
+        'pointermove',
+        (event) => {
+          const target = event.target as HTMLElement | null;
+          const card = target?.closest<HTMLElement>('.tech-card') ?? null;
+          if (!card) {
+            activeCard = null;
+            return;
+          }
+          activeCard = card;
+          const rect = card.getBoundingClientRect();
+          const x = Math.round(event.clientX - rect.left);
+          const y = Math.round(event.clientY - rect.top);
+          activeCard.style.setProperty('--spot-x', `${x}px`);
+          activeCard.style.setProperty('--spot-y', `${y}px`);
+        },
+        { passive: true }
+      );
+    }
+  }
+</script>

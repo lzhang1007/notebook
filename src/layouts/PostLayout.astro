@@ -1,10 +1,19 @@
 ---
 import type { MarkdownHeading } from 'astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
+import ReadingProgress from '@/components/ReadingProgress.astro';
 import TableOfContents from '@/components/TableOfContents.astro';
+import SeriesCard from '@/components/SeriesCard.astro';
+import TldrCard from '@/components/TldrCard.astro';
 import PostStats from '@/components/PostStats.astro';
 import Giscus from '@/components/Giscus.astro';
-import { formatZhDateLong, getOgImagePath, getTagSlug, type BlogPost } from '@/lib/posts';
+import {
+  formatZhDateLong,
+  getOgImagePath,
+  getSeriesForPost,
+  getTagSlug,
+  type BlogPost,
+} from '@/lib/posts';
 import { estimateReadingTime } from '@/lib/reading-time';
 
 interface Props {
@@ -17,6 +26,7 @@ interface Props {
 const { post, headings, prevPost = null, nextPost = null } = Astro.props;
 const reading = estimateReadingTime(post.body ?? '');
 const ogImage = getOgImagePath(post.id);
+const seriesGroup = await getSeriesForPost(post);
 ---
 
 <BaseLayout
@@ -28,6 +38,7 @@ const ogImage = getOgImagePath(post.id);
   updatedTime={post.data.updatedDate}
   tags={post.data.tags}
 >
+  <ReadingProgress />
   <div class="mx-auto max-w-6xl">
     <!-- Back link -->
     <div class="mb-6">
@@ -92,6 +103,18 @@ const ogImage = getOgImagePath(post.id);
         <div class="lg:hidden">
           <TableOfContents headings={headings} />
         </div>
+
+        {post.data.tldr && post.data.tldr.length > 0 && (
+          <TldrCard points={post.data.tldr} />
+        )}
+
+        {seriesGroup && (
+          <SeriesCard
+            seriesName={seriesGroup.name}
+            posts={seriesGroup.posts}
+            currentId={post.id}
+          />
+        )}
 
         <article class="prose-tech" data-pagefind-body>
           <span class="sr-only" data-pagefind-filter="分类">{post.data.category}</span>
