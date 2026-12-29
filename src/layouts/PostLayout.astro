@@ -9,6 +9,10 @@ import ArticleAiActions from '@/components/ArticleAiActions.astro';
 import RelatedPosts from '@/components/RelatedPosts.astro';
 import PostStats from '@/components/PostStats.astro';
 import Giscus from '@/components/Giscus.astro';
+import KatexStyles from '@/components/KatexStyles.astro';
+import MermaidInit from '@/components/MermaidInit.astro';
+import ImageLightbox from '@/components/ImageLightbox.astro';
+import HeadingAnchors from '@/components/HeadingAnchors.astro';
 import {
   formatZhDateLong,
   getOgImagePath,
@@ -27,7 +31,10 @@ interface Props {
 }
 
 const { post, headings, prevPost = null, nextPost = null } = Astro.props;
-const reading = estimateReadingTime(post.body ?? '');
+const body = post.body ?? '';
+const hasMath = /(?:\$\$[\s\S]+?\$\$|\$[^\s$][^$\n]*?\$)/.test(body);
+const hasMermaid = body.includes('```mermaid');
+const reading = estimateReadingTime(body);
 const ogImage = getOgImagePath(post.id);
 const seriesGroup = await getSeriesForPost(post);
 const relatedPosts = await getRelatedPosts(post, 3);
@@ -42,6 +49,7 @@ const relatedPosts = await getRelatedPosts(post, 3);
   updatedTime={post.data.updatedDate}
   tags={post.data.tags}
 >
+  {hasMath && <KatexStyles />}
   <ReadingProgress />
   <div class="mx-auto max-w-6xl">
     <!-- Back link -->
@@ -187,4 +195,7 @@ const relatedPosts = await getRelatedPosts(post, 3);
       </div>
     </div>
   </div>
+  <ImageLightbox />
+  <HeadingAnchors />
+  {hasMermaid && <MermaidInit />}
 </BaseLayout>

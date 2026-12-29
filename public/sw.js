@@ -1,5 +1,14 @@
 const STATIC_CACHE = 'lzzz-static-v2';
 const PAGES_CACHE = 'lzzz-pages-v2';
+const MAX_CACHED_PAGES = 40;
+
+async function trimCache(cacheName, maxEntries) {
+  const cache = await caches.open(cacheName);
+  const keys = await cache.keys();
+  if (keys.length <= maxEntries) return;
+  const excess = keys.length - maxEntries;
+  await Promise.all(keys.slice(0, excess).map((key) => cache.delete(key)));
+}
 
 const OFFLINE_HTML = `<!doctype html>
 <html lang="zh-CN">
@@ -101,7 +110,10 @@ self.addEventListener('fetch', (event) => {
         .then((response) => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(PAGES_CACHE).then((cache) => cache.put(request, copy));
+            caches
+              .open(PAGES_CACHE)
+              .then((cache) => cache.put(request, copy))
+              .then(() => trimCache(PAGES_CACHE, MAX_CACHED_PAGES));
           }
           return response;
         })

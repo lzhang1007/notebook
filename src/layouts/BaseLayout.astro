@@ -4,11 +4,8 @@ import { siteConfig } from '@/config/site';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import CommandPalette from '@/components/CommandPalette.astro';
-import MermaidInit from '@/components/MermaidInit.astro';
 import SpotlightInit from '@/components/SpotlightInit.astro';
-import ImageLightbox from '@/components/ImageLightbox.astro';
 import BackToTop from '@/components/BackToTop.astro';
-import HeadingAnchors from '@/components/HeadingAnchors.astro';
 import '@/styles/global.css';
 
 interface Props {
@@ -180,11 +177,8 @@ const jsonLd =
 
     <Footer />
     <CommandPalette />
-    <ImageLightbox />
     <BackToTop />
-    <HeadingAnchors />
     <SpotlightInit />
-    <MermaidInit />
     <script is:inline>
       if ('serviceWorker' in navigator && !window.__lzzzSwRegistered) {
         window.__lzzzSwRegistered = true;

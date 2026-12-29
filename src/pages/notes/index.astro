@@ -55,7 +55,7 @@ const renderedNotes = await Promise.all(
     <div class="space-y-5">
       {renderedNotes.map(({ note, Content }) => (
         <article
-          class="tech-card rounded-2xl p-5 sm:p-6"
+          class="tech-card cv-auto rounded-2xl p-5 sm:p-6"
           data-note-card
           data-note-tags={note.data.tags.join(',')}
         >
@@ -66,6 +66,8 @@ const renderedNotes = await Promise.all(
                 alt={siteConfig.author}
                 width="36"
                 height="36"
+                loading="lazy"
+                decoding="async"
                 class="h-9 w-9 rounded-full border border-[var(--border-strong)] object-cover"
               />
               <div>
