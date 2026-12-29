@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import matter from 'gray-matter';
@@ -373,6 +373,12 @@ async function renderPng(element, fonts, outPath) {
 
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true });
+  // 清理已删除文章遗留的旧 OG 封面图
+  for (const entry of readdirSync(OUT_DIR)) {
+    if (entry.endsWith('.png')) {
+      rmSync(join(OUT_DIR, entry), { force: true });
+    }
+  }
 
   const files = collectBlogFiles(BLOG_DIR);
   const cards = [

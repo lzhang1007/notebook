@@ -1,0 +1,105 @@
+---
+title: "Kotlin Multiplatform 实战：在 Android 与 iOS 共享 Jetpack ViewModel 与 Room"
+description: "梳理 Google 官方 Kotlin Multiplatform 支持路径：使用 lifecycle-viewmodel、room3 与 BundledSQLiteDriver 在 commonMain 中统一状态管理与本地持久化层。"
+pubDate: 2026-12-20
+category: "KMP"
+tags: ["KMP", "Kotlin", "Room", "ViewModel", "跨端架构"]
+series: "Kotlin Multiplatform 跨端工程"
+seriesOrder: 1
+featured: true
+heroBadge: "KMP OFFICIAL"
+tldr:
+  - "Jetpack 官方已将 ViewModel、Lifecycle、Room 与 SQLite 适配为多平台库，可在 commonMain 中直接共享核心业务逻辑。"
+  - "Desktop/JVM 平台使用 viewModelScope 时需补充 kotlinx-coroutines-swing 以正确解析主线程调度器。"
+  - "Room 多平台版借助 KSP 生成代码，配合 BundledSQLiteDriver 即可抹平 Android / iOS / Desktop 的底层 SQLite 差异。"
+---
+import Callout from '@/components/mdx/Callout.astro';
+
+早期做 **Kotlin Multiplatform（KMP）** 时，团队往往需要自己抽象状态容器与数据库接口，导致 Android 工程师最熟悉的 Jetpack 体系难以直接复用。如今 Google 官方已将 **ViewModel**、**Lifecycle**、**Room** 与 **SQLite** 正式带入 KMP 生态，让「原生 UI + 共享 Jetpack 数据与状态层」成为最稳妥的跨端架构方案。
+
+<Callout type="info" title="官方文档参考">
+  本文基于 Android Developers 官方 KMP 文档整理：
+  [ViewModel for KMP](https://developer.android.com/kotlin/multiplatform/viewmodel)、
+  [Room for KMP](https://developer.android.com/kotlin/multiplatform/room) 与
+  [SQLite for KMP](https://developer.android.com/kotlin/multiplatform/sqlite)。
+</Callout>
+
+## 官方推荐的多平台分层架构
+
+```mermaid
+flowchart TB
+  subgraph UI["原生 UI 层（各平台独立）"]
+    A["Android: Jetpack Compose"]
+    B["iOS: SwiftUI / Compose Multiplatform"]
+    C["Desktop: Compose Desktop"]
+  end
+  subgraph Shared["commonMain 共享层（Jetpack KMP）"]
+    VM["androidx.lifecycle:lifecycle-viewmodel"]
+    REPO["Repository / UseCase"]
+    ROOM["androidx.room3:room3-runtime + KSP"]
+    SQL["androidx.sqlite:sqlite-bundled"]
+  end
+  UI --> VM
+  VM --> REPO
+  REPO --> ROOM
+  ROOM --> SQL
+```
+
+## 版本目录配置（`libs.versions.toml`）
+
+```toml title="gradle/libs.versions.toml"
+[versions]
+androidx-viewmodel = "2.11.1"
+room = "3.1.0-rc01"
+sqlite = "2.7.1"
+ksp = "<kotlin-matching-ksp>"
+
+[libraries]
+androidx-lifecycle-viewmodel = { module = "androidx.lifecycle:lifecycle-viewmodel", version.ref = "androidx-viewmodel" }
+androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-viewmodel" }
+androidx-room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room" }
+androidx-room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room" }
+androidx-sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
+
+[plugins]
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+androidx-room = { id = "androidx.room3", version.ref = "room" }
+```
+
+## 在 `commonMain` 中共享 ViewModel 与 Lifecycle
+
+`androidx.lifecycle:lifecycle-viewmodel` 原生支持 Android、iOS、JVM 与 Desktop 目标。如果还需要将 ViewModel API 导出给 Swift/iOS 侧直接调用，建议在 `commonMain` 中使用 **`api`** 而非 `implementation` 暴露依赖：
+
+```kotlin title="shared/build.gradle.kts"
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            // 使用 api 以便向 iOS/Swift 框架导出 ViewModel 接口
+            api(libs.androidx.lifecycle.viewmodel)
+            implementation(libs.androidx.lifecycle.viewmodel.compose)
+            implementation(libs.androidx.room.runtime)
+            implementation(libs.androidx.sqlite.bundled)
+        }
+    }
+}
+```
+
+<Callout type="warning" title="两个官方特别提醒的细节">
+  <ul>
+    <li><strong>Desktop / JVM 调度器</strong>：`viewModelScope` 默认绑定 `Dispatchers.Main.immediate`，如果目标包含 Desktop，务必添加 `kotlinx-coroutines-swing` 依赖以避免运行时崩溃。</li>
+    <li><strong>iOS 生命周期映射</strong>：Lifecycle 状态会自动对齐平台 UI 回调（例如 iOS 视图消失的 `viewDidDisappear` 会自然映射为 `ON_STOP`），Flow 收集与资源释放逻辑可直接共用。</li>
+  </ul>
+</Callout>
+
+## 使用 Room + `BundledSQLiteDriver` 实现跨端数据库
+
+在 KMP 中，`@Database`、`@Entity` 与 `@Dao` 的写法与纯 Android 工程完全一致，KSP 会为每个目标平台生成对应实现。唯一的平台差异仅在于**数据库文件目录与 Builder 获取**：
+
+- **Android**：传入 `Context` 获取应用私有数据库路径，并使用系统或捆绑 SQLite 驱动。
+- **iOS / Desktop**：使用 `androidx.sqlite:sqlite-bundled` 提供的 **`BundledSQLiteDriver()`**，避免因宿主操作系统内置 SQLite 版本差异而引发 SQL 行为不一致。
+
+## 官方延伸阅读
+
+- [Set up ViewModel for KMP](https://developer.android.com/kotlin/multiplatform/viewmodel)
+- [Set up Room Database for KMP](https://developer.android.com/kotlin/multiplatform/room)
+- [Set up SQLite for KMP](https://developer.android.com/kotlin/multiplatform/sqlite)

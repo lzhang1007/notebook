@@ -1,0 +1,82 @@
+---
+title: "Android 端侧 AI 官方方案：ML Kit GenAI API、AICore 与 Gemini Nano"
+description: "拆解 Android 端侧生成式 AI 的官方分层架构：通过 ML Kit GenAI Prompt API 与任务专用 API 调用由 AICore 托管的 Gemini Nano，实现低延迟离线隐私推理。"
+pubDate: 2026-12-16
+category: "AI 工程"
+tags: ["Android", "AI", "Gemini Nano", "ML Kit", "端侧推理"]
+series: "端云协同 AI 开发指南"
+seriesOrder: 1
+featured: true
+heroBadge: "ON-DEVICE AI"
+tldr:
+  - "Android 官方端侧 AI 分三层：应用层 ML Kit GenAI API → 系统服务 AICore → 基础模型 Gemini Nano（运行于 NPU/GPU）。"
+  - "除开箱即用的摘要/校对/改写/图像描述 API 外，Prompt API（GenerativeModel 与 AgentRunner）支持自定义提示、流式输出与实验性工具调用。"
+  - "线上代码必须完整处理 AVAILABLE / DOWNLOADABLE / DOWNLOADING / UNAVAILABLE 四种模型状态及 BUSY 等端侧异常。"
+---
+import Callout from '@/components/mdx/Callout.astro';
+
+对于摘要、润色、校对和私密文本理解等高频轻量场景，把每条请求都发往云端不仅会产生 Token 成本与网络延迟，还涉及用户隐私顾虑。Google 官方通过 **Gemini Nano + AICore + ML Kit GenAI APIs**，为 Android 开发者提供了一套标准化的**端侧本地推理**底座。
+
+<Callout type="info" title="官方文档参考">
+  本文整理自 Google 官方文档：
+  [ML Kit GenAI APIs 文档](https://developers.google.com/ml-kit/genai) 与
+  [Android Gemini Nano 指南](https://developer.android.com/ai/gemini-nano)。
+</Callout>
+
+## 三层官方架构
+
+```mermaid
+flowchart TB
+  App["你的 Android 应用 (Kotlin / Compose)"]
+  ML["ML Kit GenAI APIs<br/>(任务专用 API + Prompt API / AgentRunner)"]
+  AI["AICore 系统服务<br/>(生命周期 / 模型下载 / NPU·GPU 加速调度)"]
+  Nano["Gemini Nano 端侧基础模型"]
+  App --> ML --> AI --> Nano
+```
+
+- **Gemini Nano**：专为移动设备优化的轻量化基础模型，本地运行、零网络往返。
+- **AICore**：Android 系统级服务，统一管理模型版本更新、安全隔离与硬件加速（NPU/GPU），避免每个 App 重复打包数 GB 模型权重。
+- **ML Kit GenAI APIs**：面向 Kotlin 开发者的上层友好接口，屏蔽底层 IPC 与下载细节。
+
+## 该选哪一类 API？
+
+| API 类别 | 代表能力 | 适用场景 |
+| :--- | :--- | :--- |
+| **任务专用 API** | Summarization（摘要）、Proofreading（校对）、Rewriting（改写）、Image Description（图像描述） | 开箱即用，无需复杂 Prompt 调优，效果更稳定 |
+| **Prompt API (`GenerativeModel`)** | 自定义 Prompt、文本/多模态输入、流式响应、System Instruction、多轮对话（实验支持结构化输出与函数调用） | 需要定制输出格式或特定业务语义 |
+| **Agentic 工作流 (`AgentRunner`)** | 自动管理多轮会话与多步工具调用循环 | 端侧多步自动化任务 |
+| **语音与音频 API** | 端侧语音识别、翻译与 TTS 合成 | 弱网/离线语音交互 |
+
+## Prompt API 关键调用范式
+
+在调用模型推理前，**必须检查端侧模型可用性状态**，并在 `ViewModel` 中以 `suspend` 方式异步执行：
+
+```kotlin title="OnDeviceAiRepository.kt"
+val model = Generation.getClient()
+
+suspend fun runPrompt(promptText: String): String {
+    val response = model.generateContent(
+        generateContentRequest(TextPart(promptText)) {
+            temperature = 0.2f
+            maxOutputTokens = 256
+        }
+    )
+    return response.text.orEmpty()
+}
+```
+
+## 工程上线必须处理的 4 种状态
+
+1. **`AVAILABLE`**：模型已就绪，可直接发起推理。
+2. **`DOWNLOADABLE`**：设备硬件支持，但尚未拉取模型权重，可引导用户按需触发 AICore 下载。
+3. **`DOWNLOADING`**：展示轻量进度提示，避免阻塞主流程。
+4. **`UNAVAILABLE`**：设备内存、NPU 或系统版本暂不支持——务必**平滑降级**到云端 API（如 Gemini API）或传统功能。
+
+<Callout type="warning" title="端侧资源与合规提醒">
+  由于 AICore 需在多应用间共享设备算力，请妥善处理 `BUSY` 与内存紧张异常，并遵循 *ML Kit GenAI API 附加服务条款*做好生成内容的边界提示与安全审核。
+</Callout>
+
+## 官方延伸阅读
+
+- [ML Kit GenAI APIs 官方文档](https://developers.google.com/ml-kit/genai)
+- [Android 上的 Gemini Nano 与 AICore](https://developer.android.com/ai/gemini-nano)

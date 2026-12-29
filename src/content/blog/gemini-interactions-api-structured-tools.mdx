@@ -1,0 +1,124 @@
+---
+title: "Gemini Interactions API 实战：用 @google/genai 实现结构化输出与函数调用"
+description: "基于 Google 官方最新 @google/genai SDK 示例，详解 Interactions API 的 JSON Schema 结构化输出、Function Calling 工具声明，以及端云协同 AI 路由思路。"
+pubDate: 2026-12-12
+category: "AI 工程"
+tags: ["AI", "Gemini API", "Interactions API", "Function Calling", "TypeScript"]
+series: "端云协同 AI 开发指南"
+seriesOrder: 2
+featured: false
+heroBadge: "GEMINI API"
+tldr:
+  - "统一使用官方最新 @google/genai SDK 与现代 Interactions API（ai.interactions.create），替代旧版遗留调用库。"
+  - "通过 response_format（mime_type: 'application/json' + schema）可让模型严格遵循 JSON Schema 返回结构化数据。"
+  - "结合 tools 函数声明与清晰的自然语言 description，可以将大模型安全接入日程、数据库与业务工作流。"
+---
+import Callout from '@/components/mdx/Callout.astro';
+
+当任务超出端侧小模型的上下文或推理上限时，我们需要可靠地回退或路由到云端大模型。在最新的 Google Gemini API 生态中，官方推荐使用统一的 **`@google/genai` SDK** 及其现代 **Interactions API**（`ai.interactions.create`）来构建结构化提取与 Agent 工具调用应用。
+
+<Callout type="info" title="官方文档与源码来源">
+  本文代码示例直接参考官方仓库示例：
+  [googleapis/js-genai · interactions_structured_output_json.ts](https://github.com/googleapis/js-genai/blob/main/sdk-samples/interactions_structured_output_json.ts) 与
+  [interactions_tool_call_with_functions.ts](https://github.com/googleapis/js-genai/blob/main/sdk-samples/interactions_tool_call_with_functions.ts)。
+</Callout>
+
+## 端云协同 AI 路由架构
+
+```mermaid
+flowchart LR
+  U["用户请求"] --> R{"任务复杂度 / 隐私等级 / 端侧可用性"}
+  R -->|"轻量 · 隐私 · 离线"| N["端侧 Gemini Nano (ML Kit / AICore)"]
+  R -->|"复杂推理 · 工具编排 · 长上下文"| G["云端 Gemini Interactions API (@google/genai)"]
+  G --> S["JSON Schema 结构化结果"]
+  G --> T["Function Calling 外部工具"]
+```
+
+## 1. 结构化 JSON 输出
+
+通过 `response_format` 指定 `mime_type: 'application/json'` 与 JSON Schema，可以让模型稳定输出符合契约的结构化数据，避免 brittle 的正则解析：
+
+```typescript title="structured-output.ts"
+import { GoogleGenAI } from '@google/genai';
+
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+});
+
+const response = await ai.interactions.create({
+  model: 'gemini-2.5-flash-lite',
+  input: 'Which are the colors of a rainbow',
+  response_format: {
+    type: 'text',
+    mime_type: 'application/json',
+    schema: {
+      type: 'array',
+      description: 'A list of colors',
+    },
+  },
+});
+
+console.debug(response);
+```
+
+## 2. Function Calling 工具调用
+
+在 `tools` 数组中声明外部函数（`type: 'function'`），模型不会凭空编造执行结果，而是解析用户意图并输出**类型安全的参数对象**，交由你的业务代码执行：
+
+```typescript title="function-calling.ts"
+import { GoogleGenAI } from '@google/genai';
+
+const ai = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY,
+});
+
+const response = await ai.interactions.create({
+  model: 'gemini-2.5-flash-lite',
+  input: 'Schedule a meeting for 10/06/2028 at 10 am with Peter and Amir about the Next Gen API',
+  tools: [
+    {
+      name: 'schedule_meeting',
+      description: 'Schedules a meeting with specified attendees at a given time and date.',
+      parameters: {
+        type: 'object',
+        properties: {
+          attendees: {
+            type: 'array',
+            items: { type: 'string' },
+            description: 'List of people attending the meeting.',
+          },
+          date: {
+            type: 'string',
+            description: 'Date of the meeting (e.g., 2024-07-29)',
+          },
+          time: {
+            type: 'string',
+            description: 'Time of the meeting (e.g., 15:00)',
+          },
+          topic: {
+            type: 'string',
+            description: 'The subject or topic of the meeting.',
+          },
+        },
+        required: ['attendees', 'date', 'time', 'topic'],
+      },
+      type: 'function',
+    },
+  ],
+});
+
+console.debug(response);
+```
+
+<Callout type="tip" title="提升工具调用准确率的 3 条经验">
+  <ol>
+    <li><strong>description 胜过冗长 Prompt</strong>：模型主要依据每个参数的 `description` 判断如何提取日期、数组与枚举值。</li>
+    <li><strong>使用精确模型 ID</strong>：生产环境中请按业务对延迟/推理能力的需求选择官方支持的最新模型版本，并避免使用已废弃的旧 SDK。</li>
+    <li><strong>边界校验不可省略</strong>：在真正调用写操作 API（如发邮件、改数据库）前，务必在服务端再做一次 Zod / Schema 校验与权限检查。</li>
+  </ol>
+</Callout>
+
+## 官方延伸阅读
+
+- [Gemini API 官方文档](https://ai.google.dev/gemini-api/docs)
+- [Google GenAI JS/TS SDK (`googleapis/js-genai`)](https://github.com/googleapis/js-genai)

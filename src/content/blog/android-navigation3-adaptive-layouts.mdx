@@ -1,0 +1,103 @@
+---
+title: "Jetpack Navigation 3 与 Compose 自适应多栏布局官方指南"
+description: "梳理 Android 官方 Jetpack Navigation 3 核心架构：由开发者完全掌控的 NavBackStack、Scenes API 以及结合 Material 3 Adaptive 实现手机/折叠屏/平板多栏布局。"
+pubDate: 2026-12-28
+category: "Android"
+tags: ["Android", "Jetpack Compose", "Navigation 3", "自适应布局"]
+series: "现代 Android 架构进阶"
+seriesOrder: 1
+featured: true
+heroBadge: "ANDROID OFFICIAL"
+tldr:
+  - "Navigation 3 将返回栈交还给开发者：直接维护基于 Compose Snapshot 状态的 NavBackStack（NavKey 列表），不再被黑盒 NavController 束缚。"
+  - "Scenes 与 SceneStrategies 让 NavDisplay 能根据窗口尺寸自动决定单栏、双栏（List-Detail）或三栏呈现。"
+  - "配合 androidx.compose.material3.adaptive:adaptive-navigation3 即可低成本覆盖手机、折叠屏、平板与桌面大屏。"
+---
+import Callout from '@/components/mdx/Callout.astro';
+
+随着折叠屏、平板、ChromeOS 与桌面端 Android 应用日益普及，传统 Navigation 2 在处理**多栏同时渲染**和**状态驱动导航**时显得越来越吃力。Google 官方推出的 **Jetpack Navigation 3（Nav3）** 从零面向 Jetpack Compose 设计，把「导航状态」与「界面编排」彻底解耦。
+
+<Callout type="info" title="官方文档参考">
+  本文要点整理自 Android Developers 官方文档：
+  [Jetpack Navigation 3 指南](https://developer.android.com/guide/navigation/navigation-3) 与
+  [Compose 自适应布局指南](https://developer.android.com/develop/ui/compose/layouts/adaptive)。
+</Callout>
+
+## Navigation 3 的两大核心变革
+
+1. **由开发者拥有的返回栈（User-Owned Back Stack）**：Nav3 不再隐藏内部栈状态，返回栈就是一个普通的 Compose 可观察列表 `NavBackStack`（元素为强类型 `NavKey`）。推进页面就是 `backStack.add(key)`，返回就是 `backStack.removeLastOrNull()`。
+2. **Scenes 与 SceneStrategies**：`Scene` 是 Nav3 渲染的基本单元，它可以同时承载一个或多个 `NavEntry`。通过 `SceneStrategy` 策略，`NavDisplay` 会依据当前窗口宽度类（Compact / Medium / Expanded）自动编排单栏或并排多栏布局。
+
+```mermaid
+flowchart LR
+  A["NavBackStack (List<NavKey>)"] --> B["NavDisplay"]
+  C["SceneStrategy (ListDetail / SupportingPane)"] --> B
+  B -->|"Compact 手机"| D["单栏 Scene (仅显示详情)"]
+  B -->|"Medium / Expanded 大屏"| E["双栏/三栏 Scene (列表 + 详情 + 扩展栏)"]
+```
+
+## 依赖配置
+
+在需要构建自适应导航的模块 `build.gradle.kts` 中引入 Material 3 Adaptive 扩展库：
+
+```kotlin title="app/build.gradle.kts"
+dependencies {
+    implementation("androidx.compose.material3.adaptive:adaptive-navigation3:<version>")
+}
+```
+
+## 声明窗格角色（Metadata）
+
+在 `entryProvider` 中，通过策略提供的元数据扩展函数（如 `listPane`、`detailPane`、`supportingPane`），声明每个路由目的地的布局角色：
+
+```kotlin title="NavigationGraph.kt"
+val entries = entryProvider {
+    entry<ConversationListKey> {
+        listPane(
+            detailPlaceholder = {
+                Text("请选择一条会话查看详情")
+            }
+        ) {
+            ConversationListScreen(
+                onSelect = { id -> backStack.add(ConversationDetailKey(id)) }
+            )
+        }
+    }
+    entry<ConversationDetailKey> { key ->
+        detailPane {
+            ConversationDetailScreen(conversationId = key.id)
+        }
+    }
+}
+```
+
+## 在 `NavDisplay` 中接入自适应策略
+
+将 `rememberListDetailSceneStrategy()` 传给 `NavDisplay` 的 `sceneStrategies` 参数，即可在手机上自动退化为单栏跳转，在平板与折叠屏展开态无缝切换为列表-详情并排视图：
+
+```kotlin title="AdaptiveApp.kt"
+val backStack = rememberNavBackStack(ConversationListKey)
+val listDetailStrategy = rememberListDetailSceneStrategy<NavKey>()
+
+NavDisplay(
+    backStack = backStack,
+    sceneStrategies = listOf(listDetailStrategy),
+    entryProvider = entries,
+)
+```
+
+## 官方推荐的两种经典布局模式
+
+| 模式 | 策略函数 | 适用场景 |
+| :--- | :--- | :--- |
+| **List-Detail（列表-详情）** | `rememberListDetailSceneStrategy()` | 邮件、聊天会话、笔记列表 + 内容详情（还支持可选 `extraPane` 三栏） |
+| **Supporting Pane（主栏+辅助栏）** | `rememberSupportingPaneSceneStrategy()` | 视频播放器 + 相关推荐、文档编辑器 + 大纲/评论辅助面板 |
+
+<Callout type="tip" title="迁移与实践建议">
+  在折叠屏展开或旋转屏幕时，请务必将滚动位置与输入框状态与 `NavKey` 绑定保存在状态持有者中。得益于 Nav3 快照列表特性，切换单双栏不会丢失当前详情页上下文。
+</Callout>
+
+## 官方延伸阅读
+
+- [Jetpack Navigation 3 官方文档](https://developer.android.com/guide/navigation/navigation-3)
+- [使用 Material 3 Adaptive 构建自适应导航](https://developer.android.com/develop/ui/compose/layouts/adaptive)
