@@ -90,6 +90,8 @@ function main() {
     check(headers.includes('X-Content-Type-Options'), '_headers 缺少安全响应头 X-Content-Type-Options');
     check(headers.includes('/_astro/*'), '_headers 缺少 /_astro/* 长期缓存配置');
     check(headers.includes('/sw.js'), '_headers 缺少 /sw.js no-cache 配置');
+    check(headers.includes('text/plain; charset=utf-8'), '_headers 缺少 text/plain UTF-8 charset 配置');
+    check(headers.includes('text/markdown; charset=utf-8'), '_headers 缺少 text/markdown UTF-8 charset 配置');
   }
 
   // 3. Every published post must have OG image and raw markdown file

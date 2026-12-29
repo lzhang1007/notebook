@@ -6,3 +6,21 @@
 
 /sw.js
   Cache-Control: no-cache
+
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+
+/robots.txt
+  Content-Type: text/plain; charset=utf-8
+
+/rss.xml
+  Content-Type: application/xml; charset=utf-8
+
+/rss.xsl
+  Content-Type: application/xslt+xml; charset=utf-8
+
+/posts/*.md
+  Content-Type: text/markdown; charset=utf-8
