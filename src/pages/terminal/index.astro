@@ -109,7 +109,7 @@ const quickCmds = ['help', 'neofetch', 'ls posts', 'ls series', 'ls projects', '
     </form>
   </section>
 
-  <script is:inline type="application/json" id="terminal-data" set:html={JSON.stringify(terminalData)}></script>
+  <script is:inline type="application/json" id="terminal-data" set:html={JSON.stringify(terminalData).replace(/</g, '\\u003c')}></script>
 </BaseLayout>
 
 <script>

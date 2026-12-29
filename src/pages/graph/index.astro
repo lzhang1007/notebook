@@ -94,7 +94,7 @@ const tagCount = graphData.nodes.filter((n) => n.type === 'tag').length;
     ></canvas>
   </section>
 
-  <script is:inline type="application/json" id="graph-data" set:html={JSON.stringify(graphData)}></script>
+  <script is:inline type="application/json" id="graph-data" set:html={JSON.stringify(graphData).replace(/</g, '\\u003c')}></script>
 </BaseLayout>
 
 <script>

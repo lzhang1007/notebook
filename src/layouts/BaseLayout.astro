@@ -156,7 +156,7 @@ const jsonLd =
     <meta name="twitter:image" content={ogImageUrl} />
 
     <ClientRouter />
-    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)}></script>
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')}></script>
     {cfBeaconToken && (
       <script
         is:inline

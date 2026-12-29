@@ -6,7 +6,7 @@ export interface NowSection {
 
 export const nowData = {
   updatedAt: '2026-12-29',
-  location: '中国 · 上海',
+  location: '中国',
   status: '持续构建与写作中',
   intro:
     '这是一页 /now 状态快照（灵感来自 nownownow.com），用于记录我当下真正投入精力的事情。',

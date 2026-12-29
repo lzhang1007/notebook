@@ -1,5 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
+import { siteConfig } from '@/config/site';
 
 export const prerender = false;
 
@@ -30,9 +31,32 @@ function parseSlug(raw?: string): string | null {
   return normalized;
 }
 
-function getKv(): KVNamespace | undefined {
-  const runtimeEnv = env as unknown as { BLOG_STATS?: KVNamespace } | undefined;
-  return runtimeEnv?.BLOG_STATS;
+function getEnv(): { BLOG_STATS?: KVNamespace; ASSETS?: Fetcher } | undefined {
+  return env as unknown as { BLOG_STATS?: KVNamespace; ASSETS?: Fetcher } | undefined;
+}
+
+function isAllowedOrigin(request: Request): boolean {
+  const secFetchSite = request.headers.get('sec-fetch-site');
+  if (secFetchSite && secFetchSite !== 'same-origin' && secFetchSite !== 'none') {
+    return false;
+  }
+
+  const origin = request.headers.get('origin');
+  if (!origin) return false;
+
+  const requestOrigin = new URL(request.url).origin;
+  const siteOrigin = new URL(siteConfig.url).origin;
+  return origin === requestOrigin || origin === siteOrigin;
+}
+
+async function postExists(assets: Fetcher | undefined, slug: string, requestUrl: string): Promise<boolean> {
+  if (!assets) return true;
+  const url = new URL(`/posts/${slug}.md`, requestUrl);
+  let res = await assets.fetch(new Request(url, { method: 'HEAD' }));
+  if (res.status === 405) {
+    res = await assets.fetch(new Request(url, { method: 'GET' }));
+  }
+  return res.ok;
 }
 
 async function readCount(kv: KVNamespace, key: string): Promise<number> {
@@ -41,13 +65,18 @@ async function readCount(kv: KVNamespace, key: string): Promise<number> {
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
 }
 
-export const GET: APIRoute = async ({ params }) => {
+export const GET: APIRoute = async ({ params, request }) => {
   const slug = parseSlug(params.slug);
   if (!slug) {
     return jsonResponse({ error: 'Invalid slug' }, 400);
   }
 
-  const kv = getKv();
+  const runtimeEnv = getEnv();
+  if (!(await postExists(runtimeEnv?.ASSETS, slug, request.url))) {
+    return jsonResponse({ error: 'Unknown post' }, 404);
+  }
+
+  const kv = runtimeEnv?.BLOG_STATS;
   if (!kv) {
     return jsonResponse({ views: 0, likes: 0, configured: false });
   }
@@ -65,9 +94,18 @@ export const GET: APIRoute = async ({ params }) => {
 };
 
 export const POST: APIRoute = async ({ params, request }) => {
+  if (!isAllowedOrigin(request)) {
+    return jsonResponse({ error: 'Forbidden origin' }, 403);
+  }
+
   const slug = parseSlug(params.slug);
   if (!slug) {
     return jsonResponse({ error: 'Invalid slug' }, 400);
+  }
+
+  const runtimeEnv = getEnv();
+  if (!(await postExists(runtimeEnv?.ASSETS, slug, request.url))) {
+    return jsonResponse({ error: 'Unknown post' }, 404);
   }
 
   let action: 'view' | 'like' | 'unlike' | undefined;
@@ -84,7 +122,7 @@ export const POST: APIRoute = async ({ params, request }) => {
     return jsonResponse({ error: 'Unsupported action' }, 400);
   }
 
-  const kv = getKv();
+  const kv = runtimeEnv?.BLOG_STATS;
   if (!kv) {
     return jsonResponse({ views: 0, likes: 0, configured: false });
   }

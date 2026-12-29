@@ -19,7 +19,7 @@
 
     mermaid.initialize({
       startOnLoad: false,
-      securityLevel: 'loose',
+      securityLevel: 'strict',
       theme: 'base',
       fontFamily: '"JetBrains Mono", "PingFang SC", "Hiragino Sans GB", sans-serif',
       themeVariables: isDark
@@ -84,7 +84,10 @@
         block.dataset.renderedTheme = themeKey;
         block.dataset.state = 'done';
       } catch (err) {
-        renderEl.innerHTML = `<pre class="mermaid-error">Mermaid 渲染失败：${String(err)}</pre>`;
+        const pre = document.createElement('pre');
+        pre.className = 'mermaid-error';
+        pre.textContent = `Mermaid 渲染失败：${String(err)}`;
+        renderEl.replaceChildren(pre);
         block.dataset.state = 'error';
       }
     }

@@ -148,8 +148,8 @@ const quickActions = [
     if (window.__lzzzPagefind) return window.__lzzzPagefind;
     if (window.__lzzzPagefindUnavailable) return null;
     try {
-      const dynamicImport = new Function('p', 'return import(p)');
-      const pf = (await dynamicImport('/pagefind/pagefind.js')) as PagefindModule;
+      const pagefindUrl = '/pagefind/pagefind.js';
+      const pf = (await import(/* @vite-ignore */ pagefindUrl)) as PagefindModule;
       if (pf && typeof pf.init === 'function') {
         await pf.init();
       }
